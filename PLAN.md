@@ -23,12 +23,14 @@ Working title; the folder name is a codename. Keep this short; rewrite, do not a
 ## 2. Open questions (each with a default; never blocks work)
 | # | Question | Recommended default (in use) | Asked | Answer |
 |---|---|---|---|---|
-| Q1 | Presentation concept (rule 21) | "Duty-station terminal" (`docs/presentation-concept.md`) | not yet; ask with the art audition | |
-| Q2 | Figure style (rule 7) | Realistic adult proportions, about 7.5 head-heights, set in `docs/figures.md` before the first generation run | not yet | |
+| Q1 | Presentation concept (rule 21) | "Duty-station terminal" (`docs/presentation-concept.md`) | owner, 2026-12-25 | Approved ("Duty-terminal look") |
+| Q2 | Figure style (rule 7) | Realistic adult proportions, about 7.5 head-heights, set in `docs/figures.md` before the first generation run | owner, 2026-12-25 | "Realistic, 7.5 heads" |
 | Q3 | Touch controls on phones | Closed: never a question. Built in M1 (spec TOUCH-1..6); see D11 | owner, 2026-12-24 | "No mobile controls = failure." |
 | Q4 | Final title | Keep the codename until the slice is playable | not yet | |
-| Q5 | Travel between Muster Points from the start | Yes | not yet | |
-| Q6 | Zone lock costs attack speed | Small cost *(tune)* | not yet | M2 ships with no cost: picking a zone is free until this is tuned |
+| Q5 | Travel between Muster Points from the start | Yes | owner, 2026-12-25 | Approved ("Fast travel from start") |
+| Q6 | Zone lock costs attack speed | Small cost *(tune)* | owner, 2026-12-25 | Approved ("Zone lock small cost"); M2 shipped with none, added in M3 |
+
+Standing answers, owner, 2026-12-25 ("Keep going til all of the planned M stages are complete"): GPU studio runs may go **unattended overnight**, one job at a time, each studio stopped when done, PC kept awake, every run logged in `STATUS.md`. If generated models or sound fall short after a few attempts: **best effort, flag it** in `STATUS.md` with a screenshot and keep going through M6. Sound is **local Audio Studio only**; no ElevenLabs, no credits spent.
 
 Questions go through the multiple-choice UI, at most four at a time, recommended option first (rule 12).
 
