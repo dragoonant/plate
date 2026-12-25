@@ -28,7 +28,7 @@ Working title; the folder name is a codename. Keep this short; rewrite, do not a
 | Q3 | Touch controls on phones | Closed: never a question. Built in M1 (spec TOUCH-1..6); see D11 | owner, 2026-12-24 | "No mobile controls = failure." |
 | Q4 | Final title | Keep the codename until the slice is playable | not yet | |
 | Q5 | Travel between Muster Points from the start | Yes | not yet | |
-| Q6 | Zone lock costs attack speed | Small cost *(tune)* | not yet | |
+| Q6 | Zone lock costs attack speed | Small cost *(tune)* | not yet | M2 ships with no cost: picking a zone is free until this is tuned |
 
 Questions go through the multiple-choice UI, at most four at a time, recommended option first (rule 12).
 
@@ -46,7 +46,7 @@ Spec only the slice each milestone builds (rule 6). Every milestone ends in some
 |---|---|---|---|---|
 | M0 | Scaffold and deploy | `npm run build` green; Pages serves a page| done | 2026-12-24 |
 | M1 | Camera, controller and a test corridor | Walk, sprint, roll, lock-on and zone lock on a stand-in figure against a training dummy; pad and keyboard; save and Continue; layout checks| done | 2026-12-24 |
-| M2 | Rules core and one duel | Spec with rule ids for stamina, poise, guard, plates and hit resolution; rule-id tests; duel sim; one Warden enemy that fights back; plates crack and shear with stand-in visuals | | |
+| M2 | Rules core and one duel | Spec with rule ids for stamina, poise, guard, plates and hit resolution; rule-id tests; duel sim; one Warden enemy that fights back; plates crack and shear with stand-in visuals | done | 2026-12-25 |
 | M3 | Rigged enforcer | Figure style set; player model from rigid parts; baton, maul and blade movesets keyed; `?gallery` | | |
 | M4 | Slice roster and level | Six enemy kinds, a cut of the Night Shift district with two Muster Points, two shortcuts, one hidden area; salvage and field-fit | | |
 | M5 | Boss, death loop, progression | Voss and the Shield Wall; Tally and plate loss on death; levelling; one upgrade tier; HUD complete | | |

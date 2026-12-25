@@ -4,7 +4,7 @@ An original third-person 3D souls-like for the browser, by **evilgouki**. A stoo
 
 **Play:** https://dragoonant.github.io/plate/
 
-Plays on a phone by touch, with a controller, or with keyboard and mouse. Milestone 1 is a drill corridor: walk, sprint, roll, backstep, lock on to a drill dummy, pick a zone, rest at a duty station, save and Continue. There is no combat yet.
+Plays on a phone by touch, with a controller, or with keyboard and mouse. Milestone 2 is a drill corridor, a drill hall with a dummy to break plates on, and a holding yard with one Warden who fights back. Plates crack and shear off both of you; blunt breaks plate, an edge cuts what is under it. Figures are stand-in boxes and there is no sound yet.
 
 | | Touch | Controller | Keyboard and mouse |
 |---|---|---|---|
@@ -12,9 +12,15 @@ Plays on a phone by touch, with a controller, or with keyboard and mouse. Milest
 | Camera | Right thumb, drag | Right stick | Mouse (click the view), or arrows |
 | Roll, backstep | Tap ROLL | B tap | Space tap |
 | Sprint | Hold ROLL | B hold | Space hold |
+| Light attack | HIT | RB | Left mouse or J |
+| Heavy attack (hold to charge) | HEAVY | RT | F or K |
+| Guard (hold) | GUARD | LB | Right mouse or L |
+| Parry | PARRY | LT | C or I |
+| Stim | STIM | X | R |
+| Swap weapon | SWAP | D-pad right | X |
 | Lock on, let go | LOCK | R3 | Q or middle mouse |
 | Zone, when locked | Swipe on the right | Flick right stick, D-pad up/down | Arrows, wheel or Tab |
-| Rest at a station | Tap the REST tag | X | E |
+| Rest at a station | Tap the REST tag | A | E |
 | Pause | II button | Menu | Esc or P |
 
 ## Develop

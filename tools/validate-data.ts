@@ -4,6 +4,8 @@ import tuning from '../src/data/tuning.json' with { type: 'json' }
 import levelsJson from '../src/data/levels.json' with { type: 'json' }
 import type { LevelDef, Tuning } from '../src/engine/types.ts'
 import { penetration } from '../src/engine/geom.ts'
+import { GEAR, enemyDef, enemyKinds, playerKit } from '../src/engine/gear.ts'
+import { ZONES, DAMAGE_TYPES } from '../src/engine/types.ts'
 
 const errors: string[] = []
 const fail = (m: string) => errors.push(m)
@@ -37,6 +39,53 @@ if (!(T.lock.range < T.lock.breakRange)) fail('lock.range: must be below breakRa
 if (!(T.camera.minDistance < T.camera.hideBelow && T.camera.hideBelow < T.camera.distance)) fail('camera: minDistance < hideBelow < distance')
 if (!(T.camera.pitchMin < 0 && T.camera.pitchMax > 0)) fail('camera: pitchMin < 0 < pitchMax')
 
+// relations the combat rules lean on
+if (!(T.plate.crackAt > 0 && T.plate.crackAt < 1)) fail('plate.crackAt: must be between 0 and 1')
+if (!(T.stim.healAtSec < T.stim.useSec)) fail('stim.healAtSec: must come before useSec ends')
+if (!(T.guard.arcDeg > 0 && T.guard.arcDeg <= 180)) fail('guard.arcDeg: must be in 0..180')
+if (!(T.attack.chargeMult >= 1 && T.attack.zoneAimSlow >= 1)) fail('attack: chargeMult and zoneAimSlow must be at least 1')
+
+// ---- gear and enemies: every reference resolves and every number is in range
+const posNum = (v: unknown) => isNum(v) && v >= 0
+for (const [id, m] of Object.entries(GEAR.moves)) {
+  if (!['overhead', 'sweep', 'thrust', 'horizontal'].includes(m.arc)) fail(`gear move ${id}: unknown arc ${String(m.arc)}`)
+  for (const k of ['windupSec', 'activeSec', 'recoverSec', 'cancelSec', 'stamina', 'mult', 'poise', 'stance', 'guardStamina', 'reach', 'arcDeg', 'lunge', 'hyper'] as const) if (!posNum(m[k])) fail(`gear move ${id}.${k}: expected a number of 0 or more`)
+  if (!(m.windupSec > 0 && m.activeSec > 0 && m.recoverSec > 0)) fail(`gear move ${id}: wind-up, strike and recovery must all take time`)
+  if (!(m.cancelSec <= m.recoverSec)) fail(`gear move ${id}: cancelSec is longer than the recovery`)
+  if (!(m.hyper >= 1)) fail(`gear move ${id}: hyper must be at least 1`)
+  if (typeof m.parryable !== 'boolean') fail(`gear move ${id}: parryable must be true or false`)
+}
+const hasMove = (id: string, where: string) => { if (!(id in GEAR.moves)) fail(`${where}: no move called ${id}`) }
+for (const [id, w] of Object.entries(GEAR.weapons)) {
+  for (const m of [...w.light, w.heavy, w.counter, w.critMove]) hasMove(m, `gear weapon ${id}`)
+  if (w.light.length === 0) fail(`gear weapon ${id}: no light chain`)
+  if (!Object.entries(w.damage).every(([t, v]) => (DAMAGE_TYPES as readonly string[]).includes(t) && posNum(v))) fail(`gear weapon ${id}: bad damage`)
+  if (!posNum(w.weight) || !posNum(w.crit)) fail(`gear weapon ${id}: bad weight or crit`)
+}
+const absorbOk = (a: Record<string, number>) => DAMAGE_TYPES.every((t) => isNum(a[t]) && a[t] >= 0 && a[t] <= 1)
+for (const [id, sh] of Object.entries(GEAR.shields)) if (!absorbOk(sh.absorb) || !(sh.stability >= 0 && sh.stability <= 100) || !(sh.parryWindowSec > 0) || !posNum(sh.weight)) fail(`gear shield ${id}: a number is out of range`)
+for (const [id, pl] of Object.entries(GEAR.plates)) {
+  if (!ZONES.includes(pl.zone)) fail(`gear plate ${id}: unknown zone ${String(pl.zone)}`)
+  if (!absorbOk(pl.absorb) || !(pl.integrity > 0) || !posNum(pl.hardness) || !posNum(pl.weight) || !posNum(pl.poise)) fail(`gear plate ${id}: a number is out of range`)
+}
+for (const [id, k] of Object.entries(GEAR.kits)) {
+  for (const w of k.weapons) if (!(w in GEAR.weapons)) fail(`gear kit ${id}: no weapon called ${w}`)
+  if (k.shield !== null && !(k.shield in GEAR.shields)) fail(`gear kit ${id}: no shield called ${String(k.shield)}`)
+  for (const [z, pl] of Object.entries(k.plates)) { if (!(pl in GEAR.plates)) fail(`gear kit ${id}: no plate called ${pl}`); else if (GEAR.plates[pl].zone !== z) fail(`gear kit ${id}: ${pl} does not fit the ${z}`) }
+}
+if (playerKit().weapons.length === 0) fail('enemies.json: the player kit has no weapon')
+for (const kind of enemyKinds()) {
+  const e = enemyDef(kind)
+  if (!(e.kit in GEAR.kits)) fail(`enemy ${kind}: no kit called ${e.kit}`)
+  if (!(e.hp > 0) || !posNum(e.stamina) || !posNum(e.poise) || !posNum(e.stance) || !posNum(e.speed)) fail(`enemy ${kind}: a number is out of range`)
+  if (e.ai) {
+    for (const m of [...e.ai.combo, e.ai.heavy, e.ai.lunge]) hasMove(m, `enemy ${kind}`)
+    if (!(e.ai.aggroRange < e.ai.leashRange)) fail(`enemy ${kind}: aggroRange must be below leashRange`)
+    if (!(e.ai.lungeMin < e.ai.lungeMax)) fail(`enemy ${kind}: lungeMin must be below lungeMax`)
+    if (GEAR.kits[e.kit]?.weapons.length === 0) fail(`enemy ${kind}: it fights but its kit has no weapon`)
+  }
+}
+
 // ---- levels
 const levels = levelsJson.levels as unknown as LevelDef[]
 const R = T.player.radius
@@ -45,6 +94,8 @@ const dt = 1 / T.sim.hz
 let maxMove = T.move.sprintSpeed * dt
 for (let i = 0; i < 3; i++) { const u = 1 / Math.round(T.load.rollSec[i] * T.sim.hz); maxMove = Math.max(maxMove, T.load.rollDist[i] * (2 * u - u * u)) }
 maxMove = Math.max(maxMove, T.dodge.backstepDist * (2 / Math.round(T.dodge.backstepSec * T.sim.hz)))
+for (const m of Object.values(GEAR.moves)) maxMove = Math.max(maxMove, m.lunge / Math.round((m.windupSec + m.activeSec) * T.sim.hz))
+for (const kind of enemyKinds()) maxMove = Math.max(maxMove, enemyDef(kind).speed * dt)
 const ids = new Set<string>()
 for (const L of levels) {
   const at = (m: string) => `levels ${L.id}: ${m}`
@@ -93,7 +144,7 @@ for (const L of levels) {
   }
   for (const g of L.targets) {
     if (pointIds.has(g.id)) fail(at(`duplicate id ${g.id}`)); pointIds.add(g.id)
-    if (g.kind !== 'dummy') fail(at(`target ${g.id}: unknown kind ${String(g.kind)}`))
+    if (!enemyKinds().includes(g.kind)) fail(at(`target ${g.id}: unknown kind ${String(g.kind)}`))
     if (!clear(g.x, g.z, T.dummy.radius + 2 * R)) fail(at(`target ${g.id} has no room to walk round it`))
     if (!reached(g.x, g.z, T.dummy.radius + R + 0.4)) fail(at(`target ${g.id} cannot be reached from the start`))
     if (Math.hypot(g.x - L.start.x, g.z - L.start.z) < 3) fail(at(`target ${g.id} is on the start`))
@@ -125,4 +176,4 @@ if (errors.length) {
   console.log(`${errors.length} problem(s)`)
   process.exit(1)
 }
-console.log(`ok: ${keys.size} tuning keys (all named in the spec and read in the source), ${levels.length} level(s), ${levels.reduce((n, l) => n + l.solids.length, 0)} solids, longest one-tick move ${maxMove.toFixed(3)} m`)
+console.log(`ok: ${keys.size} tuning keys (all named in the spec and read in the source), ${levels.length} level(s), ${levels.reduce((n, l) => n + l.solids.length, 0)} solids, ${Object.keys(GEAR.moves).length} moves, ${Object.keys(GEAR.plates).length} plates, ${enemyKinds().length} enemy kinds, longest one-tick move ${maxMove.toFixed(3)} m`)

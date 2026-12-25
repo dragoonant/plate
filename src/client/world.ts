@@ -212,8 +212,11 @@ export function createWorld(canvas: HTMLCanvasElement, L: LevelDef): World {
   sign('DUTY STATION', 2.6, 0.42, 2.488, 2.25, 2.2, -Math.PI / 2, '#f2a23a')
   sign('DRILL HALL', 2.2, 0.42, 0, 2.75, 17.988, Math.PI)
   sign('WARDENS ONLY', 2.4, 0.34, -4.4, 2.1, 17.988, Math.PI)
-  sign('B-03', 1.6, 0.7, 0, 2.4, 35.988, Math.PI)
-  sign('STAND CLEAR OF THE DUMMY', 4.2, 0.36, 0, 1.75, 35.988, Math.PI, '#f2a23a')
+  sign('HOLDING YARD', 2.6, 0.42, -3.4, 2.3, 35.988, Math.PI)
+  sign('STAND CLEAR OF THE DUMMY', 3.4, 0.3, 3.4, 2.1, 35.988, Math.PI, '#f2a23a')
+  const yardStep = threshold.clone()
+  yardStep.position.set(0, 0.005, 36.3)
+  scene.add(yardStep)
   const arrow = stencil('MUSTER  >>', '#ece8dd', 1.8, 0.32)
   arrow.position.set(2.488, 1.55, 2.2)
   arrow.rotation.y = -Math.PI / 2

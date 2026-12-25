@@ -5,8 +5,8 @@ import type { ZoneId } from '../engine/types.ts'
 
 const HINTS: Record<'pad' | 'keys' | 'touch', [string, string][]> = {
   touch: [], // the controls are on the screen and labelled
-  pad: [['L stick', 'Move'], ['B tap', 'Roll, backstep'], ['B hold', 'Sprint'], ['R3', 'Lock on, let go'], ['R stick', 'Zone, when locked'], ['X', 'Rest at a station']],
-  keys: [['W A S D', 'Move'], ['Space tap', 'Roll, backstep'], ['Space hold', 'Sprint'], ['Q', 'Lock on, let go'], ['Arrows', 'Zone, when locked'], ['E', 'Rest at a station']],
+  pad: [['L stick', 'Move'], ['RB / RT', 'Light, heavy'], ['LB / LT', 'Guard, parry'], ['B', 'Roll · hold: sprint'], ['R3', 'Lock on, let go'], ['R stick', 'Zone, when locked'], ['X', 'Stim'], ['D-pad right', 'Swap weapon'], ['A', 'Rest at a station']],
+  keys: [['W A S D', 'Move'], ['LMB / F', 'Light, heavy'], ['RMB / C', 'Guard, parry'], ['Space', 'Roll · hold: sprint'], ['Q', 'Lock on, let go'], ['Arrows', 'Zone, when locked'], ['R', 'Stim'], ['X', 'Swap weapon'], ['E', 'Rest at a station']],
 }
 
 export interface HudView {
@@ -25,6 +25,10 @@ export function createHud(root: HTMLElement): HudView {
   const hpFill = q('[data-hp-fill]'), stFill = q('[data-st-fill]'), hp = q('[data-hp]'), st = q('[data-st]'), load = q('[data-load]'), act = q('[data-act]')
   const tName = q('[data-name]'), tDist = q('[data-dist]'), tZone = q('[data-zone-label]')
   const cells = { head: q('[data-zone="head"]'), torso: q('[data-zone="torso"]'), legs: q('[data-zone="legs"]'), left: q('[data-zone="left"]'), right: q('[data-zone="right"]') }
+  const tHp = q('[data-t-hp-fill]'), tStanceRow = q('[data-t-stance-row]'), tStance = q('[data-t-stance-fill]'), tState = q('[data-t-state]')
+  const weapon = q('[data-weapon]'), stims = q('[data-stims]'), touchStims = q('[data-touch-stims]'), fallen = q('#fallen')
+  const pips = Object.fromEntries([...root.querySelectorAll<HTMLElement>('[data-p]')].map((el) => [el.dataset.p!, el])) as Record<ZoneId, HTMLElement>
+  const paint = (el: HTMLElement, state: string) => { el.classList.toggle('cracked', state === 'cracked'); el.classList.toggle('bare', state === 'exposed') }
   const pKey = q('[data-key]'), pText = q('[data-text]'), hints = q('[data-hints]')
   const last = new Map<HTMLElement, string>()
   const text = (el: HTMLElement, v: string) => { if (last.get(el) !== v) { last.set(el, v); el.textContent = v } }
@@ -41,7 +45,13 @@ export function createHud(root: HTMLElement): HudView {
       stFill.style.transform = `scaleX(${h.staminaMax > 0 ? h.stamina / h.staminaMax : 0})`
       stFill.classList.toggle('spent', h.spent)
       text(load, h.loadLabel)
-      text(act, h.resting ? 'Resting' : h.act === 'roll' ? 'Roll' : h.act === 'backstep' ? 'Backstep' : h.spent ? 'Winded' : h.sprinting ? 'Sprint' : h.lock ? 'Locked on' : 'Ready')
+      text(weapon, h.weapon)
+      text(stims, `Stims ${h.stims} / ${h.stimsMax}`)
+      text(touchStims, `${h.stims} left`)
+      for (const pl of h.plates) paint(pips[pl.id], pl.state)
+      fallen.hidden = !h.dead
+      if (h.dead) fallen.style.opacity = String(Math.min(1, h.fade * 3))
+      text(act, h.dead ? 'Down' : h.stun ? h.stun : h.guarding ? 'Guarding' : h.act === 'attack' ? 'Striking' : h.act === 'parry' ? 'Parry' : h.act === 'item' ? 'Stim' : h.resting ? 'Resting' : h.act === 'roll' ? 'Roll' : h.act === 'backstep' ? 'Backstep' : h.spent ? 'Winded' : h.sprinting ? 'Sprint' : h.lock ? 'Locked on' : 'Ready')
 
       target.hidden = !h.lock
       if (h.lock) {
@@ -56,11 +66,18 @@ export function createHud(root: HTMLElement): HudView {
         cells.legs.classList.toggle('on', h.lock.zone === 'legs')
         cells.left.classList.toggle('on', h.lock.zone === leftZone)
         cells.right.classList.toggle('on', h.lock.zone === rightZone)
+        const st = (z: ZoneId) => h.lock!.plates.find((x) => x.id === z)!.state
+        paint(cells.head, st('head')); paint(cells.torso, st('torso')); paint(cells.legs, st('legs')); paint(cells.left, st(leftZone)); paint(cells.right, st(rightZone))
+        tHp.style.transform = `scaleX(${h.lock.hpMax > 0 ? h.lock.hp / h.lock.hpMax : 0})`
+        tStanceRow.hidden = h.lock.stance === null
+        if (h.lock.stance !== null) tStance.style.transform = `scaleX(${h.lock.stance})`
+        text(tState, h.lock.open ? 'OPEN' : h.lock.stun ?? '')
+        tState.classList.toggle('open', h.lock.open)
       }
 
       prompt.hidden = !h.prompt
       if (h.prompt) {
-        text(pKey, device === 'pad' ? 'X' : device === 'touch' ? 'TAP' : 'E')
+        text(pKey, device === 'pad' ? 'A' : device === 'touch' ? 'TAP' : 'E')
         text(pText, `${h.prompt.lit ? 'Rest again' : 'Rest'} · ${h.prompt.name}`)
       }
 

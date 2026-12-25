@@ -6,11 +6,12 @@ import '@fontsource/courier-prime/latin-700.css'
 import './style.css'
 import * as THREE from 'three'
 import { createGame, stepInPlace, query, resolveTuning, getLevel, defaultLevelId, createPilot, pilotInput, idleInput } from './engine/index.ts'
-import type { GameEvent, GameState, Hud, Input, Pilot } from './engine/index.ts'
+import type { Enemy, GameEvent, GameState, Hud, Input, Pilot } from './engine/index.ts'
+import { ZONE_LABEL } from './engine/index.ts'
 import { fwdOf, rightOf } from './engine/geom.ts'
 import { createWorld } from './client/world.ts'
 import { createDummy, createEnforcer } from './client/figure.ts'
-import type { FigureView } from './client/figure.ts'
+import type { Dummy, Figure, FigureView } from './client/figure.ts'
 import { OrbitCamera } from './client/camera.ts'
 import { MenuControls, PlayControls, endFrame, getPad, lastDevice } from './client/input.ts'
 import { createHud } from './client/hud.ts'
@@ -35,13 +36,31 @@ const canvas = $<HTMLCanvasElement>('#view')
 const world = createWorld(canvas, L)
 const figure = createEnforcer()
 world.scene.add(figure.root)
-const dummies = new Map(state.targets.map((t) => {
-  const d = createDummy(T.dummy)
-  d.root.position.set(t.pos.x, 0, t.pos.z)
-  d.root.rotation.y = t.yaw
-  world.scene.add(d.root)
-  return [t.id, d] as const
+// every target has a stand-in: a post for the dummy, an enforcer with an oxide stripe for a Warden
+interface Stand { dummy: Dummy | null; fig: Figure | null; x: number; z: number }
+const stands = new Map<string, Stand>(state.targets.map((t) => {
+  const st: Stand = { dummy: t.kind === 'dummy' ? createDummy(T.dummy) : null, fig: t.kind === 'dummy' ? null : createEnforcer('warden'), x: t.pos.x, z: t.pos.z }
+  const root = (st.dummy ?? st.fig)!.root
+  root.position.set(t.pos.x, 0, t.pos.z)
+  root.rotation.y = t.yaw
+  world.scene.add(root)
+  return [t.id, st] as const
 }))
+// sheared plates lie where they fell [PLATE-5]
+const dropMat = new THREE.MeshStandardMaterial({ color: 0x6d7479, roughness: 0.6, metalness: 0.35 })
+const dropGeo: Record<string, THREE.BoxGeometry> = { head: new THREE.BoxGeometry(0.2, 0.12, 0.22), torso: new THREE.BoxGeometry(0.42, 0.08, 0.34), leadArm: new THREE.BoxGeometry(0.15, 0.08, 0.3), offArm: new THREE.BoxGeometry(0.15, 0.08, 0.3), legs: new THREE.BoxGeometry(0.16, 0.08, 0.34) }
+const dropMeshes = new Map<string, THREE.Mesh>()
+function syncDrops(): void {
+  for (const d of state.drops) {
+    if (dropMeshes.has(d.id)) continue
+    const m = new THREE.Mesh(dropGeo[d.zone], dropMat)
+    m.position.set(d.x, 0.05, d.z)
+    m.rotation.y = d.yaw
+    world.scene.add(m)
+    dropMeshes.set(d.id, m)
+  }
+  for (const [id, m] of dropMeshes) if (!state.drops.some((d) => d.id === id)) { world.scene.remove(m); dropMeshes.delete(id) }
+}
 const cam = new OrbitCamera(T, L)
 const controls = new PlayControls()
 const menu = new MenuControls()
@@ -113,7 +132,7 @@ function begin(s: GameState): void {
   pilot = pilot ? createPilot(state.setup.seed) : null
   acc = 0
   cam.reset(state.player.yaw)
-  figure.snap(viewOf())
+  snapAll()
   for (const m of L.musters) world.setLit(m.id, state.lit.includes(m.id))
   controls.latch()
   show('play')
@@ -133,7 +152,7 @@ function continueGame(): void {
 function toTitle(): void {
   state = createGame(newSetup()) // the title looks down the empty corridor
   cam.reset(0.5)
-  figure.snap(viewOf())
+  snapAll()
   for (const m of L.musters) world.setLit(m.id, false)
   show('title')
   refreshTitle()
@@ -173,6 +192,7 @@ document.addEventListener('pointerlockchange', () => {
   // Esc ends mouse capture before the page hears the key, so losing the capture in play is the pause request
   if (hadPointer && !document.pointerLockElement && screen === 'play' && !modal) show('pause')
   hadPointer = !!document.pointerLockElement
+  if (hadPointer) controls.latch() // the click that captured the mouse is not a swing
 })
 
 function menuTick(dt: number): void {
@@ -195,7 +215,26 @@ function onEvents(events: GameEvent[]): void {
   for (const e of events) {
     switch (e.type) {
       case 'lockNone': cam.recentre(state.player.yaw); hud.slip('No target', false, 0.9); break // [CAM-4]
-      case 'lock': dummies.get(e.id)?.nudge(); break
+      case 'lock': stands.get(e.id)?.dummy?.nudge(); break
+      case 'hit': {
+        if (e.to === 'player') figure.flinch()
+        else { const st = stands.get(e.to); st?.dummy?.nudge(); st?.fig?.flinch() }
+        if (e.to === 'player' && e.blocked) hud.slip('Blocked', true, 0.7)
+        else if (e.crit) hud.slip(`Critical · ${Math.round(e.flesh)}`, true, 1.2)
+        break
+      }
+      case 'dodged': if (e.who === 'player') hud.slip('Dodged', true, 0.7); break
+      case 'crack': hud.slip(e.who === 'player' ? `Your ${ZONE_LABEL[e.zone].toLowerCase()} plate cracked` : `${ZONE_LABEL[e.zone]} plate cracked`, e.who !== 'player', 1.4); break
+      case 'shear': hud.slip(e.who === 'player' ? `Your ${ZONE_LABEL[e.zone].toLowerCase()} plate is gone` : `${ZONE_LABEL[e.zone]} plate sheared`, e.who !== 'player', 1.8); break
+      case 'parry': hud.slip(e.who === 'player' ? 'Parried · strike now' : 'You were parried', e.who === 'player', 1.4); break
+      case 'guardBreak': hud.slip(e.who === 'player' ? 'Guard broken' : 'Guard broken · strike now', e.who !== 'player', 1.4); break
+      case 'stun': if (e.kind === 'floored') hud.slip('Floored · strike now', true, 1.6); break
+      case 'refused': hud.slip(e.reason === 'stamina' ? 'No stamina' : e.reason === 'empty' ? 'No stims left' : 'Health is full', false, 1.0); break
+      case 'swap': hud.slip(query.hud(state).weapon, true, 0.9); break
+      case 'stim': hud.slip(`Stim · +${Math.round(e.healed)}`, true, 1.0); break
+      case 'felled': hud.slip('Warden down', true, 2.4); break
+      case 'respawn': cam.reset(state.player.yaw); snapAll(); hud.slip('Back at your last rest', false, 2.2); break
+      case 'dummyReset': hud.slip('Dummy re-plated', true, 1.0); break
       case 'winded': hud.slip('Winded', false, 1.1); break
       case 'dodgeRefused': hud.slip(e.reason === 'load' ? 'Too heavy to roll' : 'No stamina', false, 1.1); break
       case 'rest': world.setLit(e.muster, true); break
@@ -231,8 +270,29 @@ function viewOf(): FigureView {
   return {
     x: p.pos.x, z: p.pos.z, yaw: p.yaw,
     fwdSpeed: p.vel.x * f.x + p.vel.z * f.z, sideSpeed: p.vel.x * r.x + p.vel.z * r.z,
-    act: p.act, actU: p.actTicks > 0 ? p.actTick / p.actTicks : 0, sprinting: p.sprinting, locked: !!p.lock,
+    ...query.pose(state, p), sprinting: p.sprinting, locked: !!p.lock,
   }
+}
+/** An enemy's view; its speed is read off how far it moved since the last drawn frame. */
+function enemyView(e: Enemy, st: Stand, dt: number): FigureView {
+  const f = fwdOf(e.yaw), r = rightOf(e.yaw)
+  const vx = dt > 0 ? (e.pos.x - st.x) / dt : 0, vz = dt > 0 ? (e.pos.z - st.z) / dt : 0
+  st.x = e.pos.x; st.z = e.pos.z
+  return { x: e.pos.x, z: e.pos.z, yaw: e.yaw, fwdSpeed: vx * f.x + vz * f.z, sideSpeed: vx * r.x + vz * r.z, ...query.pose(state, e), sprinting: false, locked: e.ai.mode === 'fight' }
+}
+function drawTargets(dt: number, snap: boolean): void {
+  for (const e of state.targets) {
+    const st = stands.get(e.id)
+    if (!st) continue
+    const zone = state.player.lock?.id === e.id ? state.player.lock.zone : null
+    if (st.dummy) { st.dummy.select(zone); st.dummy.setPlates(query.pose(state, e).plates); st.dummy.update(dt) }
+    if (st.fig) { st.fig.select(zone); const v = enemyView(e, st, dt); if (snap) st.fig.snap(v); else st.fig.update(v, dt) }
+  }
+  syncDrops()
+}
+function snapAll(): void {
+  figure.snap(viewOf())
+  drawTargets(0, true)
 }
 const proj = new THREE.Vector3()
 let reticleAt: { x: number; y: number } | null = null
@@ -242,7 +302,7 @@ function draw(dt: number): void {
   world.update(sceneTime)
   if (screen === 'title') cam.yaw += dt * 0.04
   figure.update(viewOf(), dt)
-  for (const [id, d] of dummies) { d.select(state.player.lock?.id === id ? state.player.lock.zone : null); d.update(dt) }
+  drawTargets(dt, false)
   cam.apply(world.camera, state.player.pos, dt)
   figure.setVisible(cam.boom >= T.camera.hideBelow) // [CAM-2]
   if (screen !== 'title') {
@@ -299,6 +359,8 @@ declare global {
       look(yaw: number, pitch: number): void
       reticle(): { x: number; y: number } | null
       pilotDone(): boolean
+      pilotAt(): 'off' | 'course' | 'duel' | 'done'
+      figures(): { drops: number; player: ReturnType<Figure['shown']>; targets: Record<string, { plates: Partial<Record<string, string>>; weapon?: string; down?: boolean }> }
       device(): string
       place(x: number, z: number, yaw?: number): void
     }
@@ -328,9 +390,12 @@ window.__plate = {
   look(yaw, pitch) { cam.yaw = yaw; cam.turn(0, pitch - cam.pitch); for (let i = 0; i < 40; i++) draw(DT) },
   reticle: () => reticleAt,
   pilotDone: () => !!pilot?.done,
+  pilotAt: () => (!pilot ? 'off' : pilot.done ? 'done' : pilot.duel ? 'duel' : 'course'),
+  /** What the scene is drawing, for the tests that check plates come off [UI-8]. */
+  figures: () => ({ drops: dropMeshes.size, player: figure.shown(), targets: Object.fromEntries([...stands].map(([id, st]) => [id, (st.fig ?? st.dummy)!.shown()])) }),
   device: () => lastDevice,
   /** Test hook: stand the player somewhere (used to reach a spot without walking there). */
-  place(x, z, yaw) { state.player.pos = { x, z }; state.player.vel = { x: 0, z: 0 }; if (yaw !== undefined) { state.player.yaw = yaw; cam.reset(yaw) } figure.snap(viewOf()) },
+  place(x, z, yaw) { state.player.pos = { x, z }; state.player.vel = { x: 0, z: 0 }; if (yaw !== undefined) { state.player.yaw = yaw; cam.reset(yaw) } snapAll() },
 }
 
 window.addEventListener('resize', () => world.resize())

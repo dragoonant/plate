@@ -2,6 +2,7 @@
 import tuningJson from '../data/tuning.json' with { type: 'json' }
 import levelsJson from '../data/levels.json' with { type: 'json' }
 import type { LevelDef, LoadTier, Setup, Tuning } from './types.ts'
+export type { Setup }
 
 const cache = new Map<string, Tuning>()
 const isPlainObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -40,4 +41,3 @@ export function loadTierIndex(T: Tuning, load: number): number {
   return 0
 }
 export const loadTier = (T: Tuning, load: number): LoadTier => TIERS[loadTierIndex(T, load)]
-export const setupLoad = (T: Tuning, setup: Setup): number => (typeof setup.load === 'number' && Number.isFinite(setup.load) && setup.load >= 0 ? setup.load : T.load.default)

@@ -1,26 +1,26 @@
-# 10 - Rules Spec (Plate, M1 slice)
+# 10 - Rules Spec (Plate, M2 slice)
 
 **The spec is the product**: the engine implements exactly this, tests are named by these ids, and every ambiguity found while building is logged in the last section as `RULING: <id> | <what we did> | <why>` with a status word. Where this spec and the design doc disagree, this spec wins. Every number in `code` is a key in `src/data/tuning.json` (default in brackets); the engine reads numbers only from data. First guesses are marked *(tune)*.
 
-This slice covers the controller only: moving, sprinting, dodging, locking on, picking a zone, resting and saving. Health, plates, weapons and enemies that fight back arrive in M2 with their own sections.
+Sections 0 to 14 are the controller (M1): moving, sprinting, dodging, locking on, picking a zone, resting and saving. Sections 16 to 29 are the combat core (M2): plates, damage types, hit resolution, poise, stance, attacks, guard, parry, criticals, stims, death and one enemy Warden. Items (weapons, shields, plates, moves) are data in `src/data/gear.json`; enemy kinds are data in `src/data/enemies.json`; the numbers this spec quotes from those files are their values on the day it was written.
 
-Source documents: `docs/GAME-DESIGN.md` sections 5, 6.1, 6.6, 7.2, 7.5, 10 and 16.
+Source documents: `docs/GAME-DESIGN.md` sections 4 to 8, 10 and 16.
 
 Conventions: metres, seconds, radians. The ground is the x-z plane. A yaw of 0 faces +z; the forward of yaw `a` is `(sin a, cos a)` and its right is `(-cos a, sin a)`.
 
 ---
 
 ## 0. Engine contract (ARCH)
-- **ARCH-1** `createGame(setup) -> State`. `setup = { levelId, seed, load?, tuning? }`. `load` is worn weight over capacity (default `load.default` [0.5]); `tuning` overrides defaults per group.
+- **ARCH-1** `createGame(setup) -> State`. `setup = { levelId, seed, load?, tuning? }`. `load`, when given, fixes worn weight over capacity instead of LOAD-3 (tests and the sim use it); `tuning` overrides defaults per group.
 - **ARCH-2** `step(state, input) -> { state, events }` advances exactly one tick; there are `sim.hz` [60] ticks in a second. Pure: it never mutates its input and never throws, whatever the input holds. `stepInPlace` is the same rule set mutating a state the caller owns.
 - **ARCH-3** State is plain JSON: no classes, Maps, Sets, functions or `undefined`. `JSON.parse(JSON.stringify(s))` is deep-equal to `s`, and stepping the copy gives the same result as stepping the original.
 - **ARCH-4** Randomness comes only from the sfc32 state in `state.rng`. Same setup and same inputs give the same states.
-- **ARCH-5** Every change a client must show or hear is an event returned by the step that caused it (`roll`, `backstep`, `dodgeRefused`, `winded`, `lock`, `lockNone`, `unlock`, `zone`, `rest`, `rested`).
+- **ARCH-5** Every change a client must show or hear is an event returned by the step that caused it (`roll`, `backstep`, `dodgeRefused`, `winded`, `lock`, `lockNone`, `unlock`, `zone`, `rest`, `rested`, and from M2 `swing`, `refused`, `hit`, `dodged`, `crack`, `shear`, `parry`, `parryMiss`, `guardBreak`, `stun`, `swap`, `stim`, `aggro`, `death`, `respawn`, `felled`, `dummyReset`).
 - **ARCH-6** The engine holds no rules numbers: every one is read from the resolved tuning.
 - **ARCH-7** `query.hud(state)` gives every number and label the HUD shows; `query.lockPoint(state)` gives the reticle's world position. Clients do no rules maths.
 
 ## 1. Input (IN)
-- **IN-1** One input record per tick: `moveX`, `moveY` (stick, each -1..1), `camYaw`, held buttons `dodge`, `lock`, `interact`, the zone flick `zoneX`, `zoneY` (each -1, 0 or 1) and the zone step `zoneStep` (-1, 0 or 1). Missing or non-finite fields read as 0 or false; a stick longer than 1 is scaled to 1; a stick shorter than `move.deadzone` [0.12] is 0.
+- **IN-1** One input record per tick: `moveX`, `moveY` (stick, each -1..1), `camYaw`, held buttons `dodge`, `lock`, `interact`, `light`, `heavy`, `guard`, `parry`, `item`, `swap`, the zone flick `zoneX`, `zoneY` (each -1, 0 or 1) and the zone step `zoneStep` (-1, 0 or 1). Missing or non-finite fields read as 0 or false; a stick longer than 1 is scaled to 1; a stick shorter than `move.deadzone` [0.12] is 0.
 - **IN-2** The engine finds presses and releases itself by comparing with the previous tick's held values, which live in the state. A flick or a step counts once, on the tick it leaves 0.
 - **IN-3** A dodge asked for while another move is running is kept for `dodge.bufferSec` [0.3] and starts on the first free tick inside that time, using the stick as it is then.
 
@@ -39,7 +39,7 @@ Conventions: metres, seconds, radians. The ground is the x-z plane. A yaw of 0 f
 - **STA-4** Sprinting spends `stamina.sprintPerSec` [11] per second. When it reaches 0 the sprint ends, a `winded` event is emitted, and sprint cannot start again until `dodge` is released.
 
 ## 4. Equip load (LOAD)
-- **LOAD-1** Tier from `setup.load`: light under `load.lightBelow` [0.3], standard under `load.heavyFrom` [0.7], heavy up to `load.overFrom` [1.0], over above it. Rolls use `load.rollDist` [4.6, 4.0, 3.0] m, `load.rollSec` [0.6, 0.7, 0.95] s and `load.rollIframeSec` [0.3, 0.22, 0.18] s by tier; recovery uses `load.regenScale` [1.1, 1.0, 0.8, 0.5].
+- **LOAD-1** Tier from the equip load (LOAD-3): light under `load.lightBelow` [0.3], standard under `load.heavyFrom` [0.7], heavy up to `load.overFrom` [1.0], over above it. Rolls use `load.rollDist` [4.6, 4.0, 3.0] m, `load.rollSec` [0.6, 0.7, 0.95] s and `load.rollIframeSec` [0.3, 0.22, 0.18] s by tier; recovery uses `load.regenScale` [1.1, 1.0, 0.8, 0.5].
 - **LOAD-2** Over the limit there is no roll, no backstep and no sprint.
 
 ## 5. Dodging (DOD)
@@ -68,12 +68,12 @@ Conventions: metres, seconds, radians. The ground is the x-z plane. A yaw of 0 f
 
 ## 8. Collision (COL)
 - **COL-1** The player is a circle of `player.radius` [0.4] m. Level solids are axis-aligned boxes; after every move the circle is pushed out of any solid it overlaps, so it slides along walls.
-- **COL-2** Targets are circles (`dummy.radius` [0.45]) the player cannot enter.
+- **COL-2** Targets are circles (`dummy.radius` [0.45]) the player cannot enter, and enemies are stopped by solids, the player and each other the same way. Solids win: a body squeezed between a wall and another body may overlap that body until it moves clear. The dead block nobody.
 - **COL-3** No move in one tick is longer than the thinnest wall plus the player's radius, so nothing passes through a wall; `validate:data` checks this against the level and the fastest speed in tuning.
 
 ## 9. Muster Points (MUS)
 - **MUS-1** Within `muster.radius` [1.8] m of a Muster Point, free to act, `query.hud` carries a rest prompt naming it.
-- **MUS-2** Pressing `interact` there starts a rest: health is refilled to `player.hpMax` [100] and stamina to its max, the point is marked lit, the respawn point is set to it, and a `rest` event is emitted.
+- **MUS-2** Pressing `interact` there starts a rest: health is refilled to `player.hpMax` [100] and stamina to its max, stims are refilled, lost and damaged plates are put back, every enemy returns to its post alive and whole, dropped plates are cleared, the point is marked lit, the respawn point is set to it, and a `rest` event is emitted.
 - **MUS-3** A rest lasts `muster.restSec` [1.6] s. During it the body does not move or act, and it ends with a `rested` event.
 - **MUS-4** Pressing `interact` anywhere else, or while rolling, backstepping or resting, does nothing.
 
@@ -91,11 +91,13 @@ Conventions: metres, seconds, radians. The ground is the x-z plane. A yaw of 0 f
 
 ## 12. Interface (UI, HOOK)
 - **UI-1** Screens: title, play, pause. Pause holds the simulation; quitting to the title asks first and returns to the last save.
-- **UI-2** The HUD shows health, stamina, the load tier, the place, the rest prompt, and for a locked target its name, distance and a five-zone figure with the chosen zone marked. No text ever reads `undefined`, `NaN` or `null`.
+- **UI-2** The HUD shows health, stamina, the load tier, the weapon in hand, stims left, the place, the rest prompt, and for a locked target its name, distance and a five-zone figure with the chosen zone marked. No text ever reads `undefined`, `NaN` or `null`.
 - **UI-3** Every screen and panel fits the window with nothing cut off, overlapping or scrolling sideways, at 1920x1080, 1280x720, 1024x768, 844x390 and 390x844.
 - **UI-4** A long press or a triple click never selects interface text.
 - **UI-5** The stylesheet uses none of the sibling games' typefaces or palette colours.
 - **UI-6** Control hints follow the device used last: pad, keyboard and mouse, or touch (where the controls themselves are on the screen and labelled).
+- **UI-7** The health card shows a pip for each of the player's five plates: whole, cracked (hatched) or gone (struck through). The target card shows the target's health, its Stance when it has one, the same three states on its five zone cells, and OPEN while a critical is on offer. Every value comes from `query.hud`.
+- **UI-8** Figures show plates as they stand: a cracked plate darkens and shows crack marks, a sheared plate leaves the body and lies on the floor where it fell. The weapon in hand and the shield are shown. `query.pose` gives a figure everything it draws.
 - **HOOK-1** `window.__plate` gives tests `advance(seconds)` (steps the simulation and draws once), `freeze`, `autopilot`, `drive`, `state`, `hud`, `screen` and `camera`.
 
 ## 12a. Touch (TOUCH, client)
@@ -105,31 +107,140 @@ Every action in the build works on a phone by touch alone, in the same build tha
 - **TOUCH-3** A finger dragging on the right half turns the camera (CAM-1). Locked on, the same drag is a zone flick instead (ZONE-3): one flick per swipe of 28 CSS px or more, and the camera stays on the target.
 - **TOUCH-4** On-screen buttons: ROLL is the dodge button (tap to roll or backstep, hold to sprint: DOD-1, MOV-4); LOCK is the lock button; the rest prompt is tapped to rest; a pause button opens the pause screen; every menu button is tapped.
 - **TOUCH-5** Fingers are independent: the stick, the camera drag and a button work at the same time.
+- **TOUCH-7** Every fighting action has its own button under the right thumb: HIT (light attack, or the critical when one is on offer), HEAVY (hold to charge), GUARD (held), PARRY, STIM (with the count left) and SWAP. A whole duel can be fought by touch alone.
 - **TOUCH-6** Every touch control is at least 48 CSS px, inside the window, on top at its own centre and overlapping no HUD card, in portrait and landscape. With touch on, the health card and the target card move to the top, away from the thumbs, and the hint card is hidden.
 
 ## 13. Invariants (INV) - checked by `sim` after every step
 - **INV-1** Every number in the state is finite; `tick` rises by 1 per step.
 - **INV-2** Health stays in 0..max; stamina stays between minus the dearest single cost and its max.
-- **INV-3** The player stays inside the level's bounds, outside every solid and outside every target, within 1 mm.
+- **INV-3** The player and every enemy stay inside the level's bounds and outside every solid, within 1 mm; living bodies never overlap by more than the smaller radius (COL-2).
 - **INV-4** A lock names a target that exists; a zone exists only with a lock.
+- **INV-5** Every fighter's health, stamina and Stance stay in range, and a worn plate's Integrity is above 0 and at most its maximum.
+- **INV-6** What a fighter is doing and its record agree: an attack record exists exactly while attacking, a stun record exactly while stunned, and the dead have no health.
 
 ## 14. Pilots (SIM)
 - **SIM-1** The course pilot plays like a person: it waits a reaction time before each button, steers with a wobble and overshoots waypoints. It rests at the Muster Point, sprints the corridor, locks the dummy, walks the zones, strafes, rolls and backsteps.
-- **SIM-2** `npm run sim` gate: every seed finishes the course inside `sim.courseSec` [90] s with no invariant failure.
+- **SIM-2** `npm run sim` gate: every seed does every part of the course, inside `sim.courseSec` [90] s plus `sim.duelSec` [150] s for the duel, with no invariant failure.
+- **SIM-3** After the course the pilot walks into the holding yard and fights the Warden the way a person does: it reacts late, mistimes some rolls and parries, is sometimes simply caught, guards and counters, breaks the lead-arm plate with the baton, swaps to the blade for the bare arm, takes criticals when they are on offer, uses stims, and walks back from the duty station after a death. Gate over 50 or more seeds: the Warden is felled in at least 60% of games, and in no more than 85% without a death.
 
-## 15. Rulings log
+## 16. Fighters (BODY)
+- **BODY-1** The player and every enemy are fighters with the same parts: health, stamina, a poise pool, five plates (Head, Torso, Lead Arm, Off Arm, Legs), weapons, a shield, and at most one of: an attack under way, a stun, a roll or backstep, a parry, an item use. Every rule in sections 17 to 26 applies to both sides unless it says otherwise.
+
+## 17. Plates (PLATE, LOAD)
+- **PLATE-1** A plate has Integrity, Absorption per damage type (0 to 1), Hardness, weight and Poise (the Line set: helm 55 Integrity, cuirass 110, braces 50 each, greaves 80). A kit names the plate on each zone; a zone with no plate is Exposed.
+- **PLATE-2** A plate is Intact, Cracked or gone (the zone is Exposed). These are the only three states.
+- **PLATE-3** A plate is Cracked at or below `plate.crackAt` [0.3] of its Integrity.
+- **PLATE-4** A Cracked plate absorbs `plate.crackedAbsorb` [0.5] of what it did and gives `plate.crackedPoise` [0.5] of its Poise. Crossing the line emits `crack`.
+- **PLATE-5** At 0 Integrity the plate shears: it leaves the body, the zone is Exposed, a drop is added to the world `plate.dropDist` [0.9] m away, and `shear` is emitted.
+- **PLATE-6** A rest puts every lost or damaged plate of the player's back and clears the drops (MUS-2).
+- **LOAD-3** Equip load is the weight of worn plates, carried weapons and the shield over `player.capacity` [60]. Losing a plate makes its wearer lighter at once, and the roll follows the new tier.
+
+## 18. Damage types (DT)
+- **DT-1** Blunt breaks plate: the part a plate absorbs is multiplied by `dtype.bluntPlate` [1.6] against Integrity and ignores `dtype.bluntHardnessIgnore` [0.5] of Hardness; what reaches flesh is multiplied by `dtype.bluntFlesh` [0.85].
+- **DT-2** Slash cuts flesh: the absorbed part is multiplied by `dtype.slashPlate` [0.35] against Integrity, and what reaches flesh by `dtype.slashFlesh` [1.35].
+- **DT-3** Pierce finds gaps: `dtype.pierceBypass` [0.35] of it goes past a plate untouched; the rest is split as usual, with `dtype.piercePlate` [0.7] against Integrity and `dtype.pierceFlesh` [1.1] against flesh.
+
+## 19. Hit resolution (HIT)
+- **HIT-1** A strike resolves once per swing per fighter reached (ATK-7), in this order: invulnerability, parry, guard, then plate or flesh, then poise, Stance and the exposed-zone effects.
+- **HIT-2** The zone is the attacker's locked zone if one is set; otherwise the move's arc decides: overhead Head, sweep Legs, thrust Torso, horizontal the arm on the side the swing comes from (the attacker's weapon side).
+- **HIT-3** Damage offered, per type, is the weapon's damage of that type times the move's multiplier, the charge multiplier (ATK-6) and, for a critical, the critical multiplier (CRIT-3).
+- **HIT-4** On a plated zone each type is split by the plate's Absorption for it. The absorbed parts (weighted by DT-1 to DT-3), less Hardness, come off Integrity; the rest goes to health.
+- **HIT-5** On an Exposed zone everything goes to health, weighted by type.
+- **HIT-6** Then the move's poise damage comes off the defender's poise pool (POISE) and its stance damage off the Stance meter (STANCE).
+- **HIT-7** A defender at 0 health is dead (DEATH); no stagger or stun is applied to the dead.
+- **HIT-8** A defender struck during the wind-up or the strike of their own attack takes Pierce times `dtype.pierceCounter` [1.25].
+- **HIT-9** Every strike emits one `hit` event carrying the whole sum: attacker, defender, move, zone, blocked, critical, damage offered by type, plate state before and after, Integrity removed, health removed, poise and stance damage, stamina taken by a block, and whether it killed.
+
+## 20. Exposed zones (EXP)
+- **EXP-1** Head: health damage there is multiplied by `exposed.headCrit` [1.5].
+- **EXP-2** Torso: the poise pool is multiplied by `exposed.torsoPoise` [0.75].
+- **EXP-3** Lead Arm: attacks cost `exposed.leadArmCost` [1.2] times the stamina, and a hit there while charging a heavy attack fumbles it (a stun of `exposed.fumbleSec` [0.6] s).
+- **EXP-4** Off Arm: Guard Stability is multiplied by `exposed.offArmStability` [0.6] and the parry window by `exposed.offArmParry` [0.6].
+- **EXP-5** Legs: dodge invulnerability is multiplied by `exposed.legsIframe` [0.6], sprint speed by `exposed.legsSpeed` [0.8], and a hit there that does not stagger makes the defender stumble for `exposed.legsStumbleSec` [0.35] s.
+
+## 21. Poise, Stance and stuns (POISE, STANCE, STUN)
+- **POISE-1** The poise pool is a base (`poise.base` [10] for the player, the kind's own for an enemy) plus the Poise of worn plates (PLATE-4, EXP-2).
+- **POISE-2** When poise damage empties the pool the defender staggers for `poise.staggerSec` [0.7] s and the pool refills.
+- **POISE-3** The pool refills after `poise.resetSec` [4] s without a hit, and never holds more than its current maximum.
+- **POISE-4** While a move's strike is active the attacker takes poise damage divided by the move's hyper-armour (the Warden's overhead: 2).
+- **STANCE-1** Enemy kinds may have a Stance meter (the Warden: 60); the player has none. It refills after `stance.resetSec` [5] s without a hit.
+- **STANCE-2** Each move has stance damage; on an Exposed zone it is multiplied by `stance.exposedMult` [1.5].
+- **STANCE-3** At 0 the enemy is Floored for `stance.flooredSec` [3] s, open to a critical (CRIT-1), and the meter refills.
+- **STUN-1** A stun (stagger, stumble, fumble, parried, guard broken, floored, held) ends the fighter's attack, guard and invulnerability. A longer stun replaces a shorter one, never the reverse.
+- **STUN-2** A stunned fighter does nothing until it ends.
+
+## 22. Attacks (ATK, SWAP)
+- **ATK-1** A move has a wind-up, a strike and a recovery, in seconds, with a reach, an arc and a lunge. The attacker turns toward its target during the wind-up at `attack.turnRate` [7] rad/s and not after.
+- **ATK-2** An attack needs stamina above 0 and may take it below 0 (STA-3); it costs the move's stamina (EXP-3). With none, `refused` is emitted.
+- **ATK-3** Light and heavy are edge-triggered and a press is kept for `attack.bufferSec` [0.3] s.
+- **ATK-4** After the move's cancel time into its recovery, a buffered dodge or attack cuts the recovery short. A light pressed then is the next link of the weapon's light chain; the chain starts over after the last link or once the recovery has ended.
+- **ATK-5** An attack aimed with a zone lock winds up `attack.zoneAimSlow` [1.1] times as long (PLAN Q6).
+- **ATK-6** A heavy held at the end of its wind-up charges for up to `attack.chargeSec` [0.8] s, rising to `attack.chargeMult` [1.35] times the damage and poise damage. Letting go releases it.
+- **ATK-7** While the strike is active it reaches every living fighter of the other side within the move's reach of their edge and inside its arc, once each.
+- **SWAP-1** The swap button changes to the next carried weapon when free. The player carries a duty baton (Blunt 24) and a Proctor's blade (Slash 22, Pierce 6).
+
+## 23. Guard, parry and criticals (GUARD, PARRY, CRIT)
+- **GUARD-1** Guard is held, and is up only while free with a shield. Guarding, a fighter moves at no more than `guard.moveSpeed` [1.6] m/s and recovers stamina at `guard.regenScale` [0.35] times the rate.
+- **GUARD-2** A strike from within `guard.arcDeg` [75] degrees of the guard's facing is blocked: the plates are untouched and health loses only what the shield's Absorption lets through (duty shield: Blunt 0.9, Slash 1.0, Pierce 0.8).
+- **GUARD-3** A block costs the move's guard stamina times (1 minus Guard Stability/100) (duty shield: 55; EXP-4).
+- **GUARD-4** A block that empties stamina breaks the guard: a stun of `guard.breakSec` [1.6] s, open to a critical.
+- **GUARD-5** A heavy pressed within `guard.counterWindowSec` [0.5] s of a block is the weapon's guard counter, a fast move with high stance damage.
+- **PARRY-1** Parry is edge-triggered, needs a shield and stamina above 0, and costs `parry.cost` [12].
+- **PARRY-2** The window opens `parry.startSec` [0.05] s in and lasts the shield's parry window (duty shield: 0.14 s; EXP-4), followed by `parry.recoverSec` [0.45] s in which the fighter is open. A parry that catches nothing emits `parryMiss`.
+- **PARRY-3** A parryable strike from the front that lands inside the window does nothing; the attacker is stunned for `parry.stunSec` [1.8] s, open to a critical.
+- **CRIT-1** A light attack becomes a critical when a foe within `crit.reach` [2.0] m and `crit.frontDeg` [60] degrees of the attacker's facing is open (parried, guard broken or floored), or is an enemy with its back turned (the attacker outside `crit.backArcDeg` [50] degrees either side of straight behind does not count) and not attacking.
+- **CRIT-2** A critical cannot miss or be blocked, costs no stamina, and holds its victim in place until it lands.
+- **CRIT-3** It deals the weapon's critical multiplier times `crit.mult` [1.6], aimed at the locked zone or else the Torso, and its Integrity damage is multiplied by `plate.critIntegrity` [3].
+- **CRIT-4** The attacker cannot be hurt during a critical.
+
+## 24. Stims and death (STIM, DEATH)
+- **STIM-1** The item button uses a stim when free. With none left, or at full health, `refused` is emitted and nothing is spent.
+- **STIM-2** A stim takes `stim.useSec` [1.1] s and heals `stim.heal` [45] at `stim.healAtSec` [0.6] s in; a hit before that wastes nothing but the time.
+- **STIM-3** The player carries `stim.count` [3], refilled by a rest, and moves at guard speed while using one.
+- **DEATH-1** At 0 health the player dies: `death` is emitted, the lock is dropped, and nothing can be done.
+- **DEATH-2** After `death.fadeSec` [2.5] s the player stands at the last Muster Point rested at (or the level start), and `respawn` is emitted.
+- **DEATH-3** A respawn puts back what a rest does (MUS-2), but saves nothing (SAV-2).
+- **DEATH-4** An enemy at 0 health is felled: `felled` is emitted, it lies where it fell, blocks nobody, and cannot be locked or struck. It stands again at the next rest or respawn.
+- **LOCK-7** A lock on a target that dies is dropped, and the dead are never picked as a target.
+- **STA-5** Enemies have their own stamina and recovery; an enemy does not start an attack it cannot pay half of, and drops its guard at 0.
+
+## 25. The drill dummy (DUMMY)
+- **DUMMY-1** The dummy wears the Line set, never acts, cannot be staggered or killed, and takes hits like any fighter.
+- **DUMMY-2** Left alone for `dummy.resetSec` [6] s, a damaged dummy is re-plated and `dummyReset` is emitted.
+
+## 26. The Warden (AI)
+- **AI-1** A Warden stands at its post until the player is within its aggro range (9 m), inside its leash and in sight; then it fights and `aggro` is emitted.
+- **AI-2** It gives up when the player dies or goes further than its leash (14 m) from the post, and walks home.
+- **AI-3** Fighting, it faces the player, closes to its keep range or to just inside its first swing's reach, whichever is nearer, then circles with its shield up or down as it last decided.
+- **AI-4** Every think interval in reach it starts a two-swing chain or an overhead (weights 5 to 2); out of reach, between 3 and 5.5 m, it may lunge (weight 3).
+- **AI-5** The second swing of a chain follows at once if the player is still in reach and it has stamina.
+- **AI-6** Seeing the player's swing start, it may raise its shield (chance 0.65) if it has the stamina.
+- **AI-7** A player who starts a stim inside lunge range is usually (0.8) answered with a lunge.
+
+## 30. Rulings log
 `RULING: <rule id> | <what we did> | <why>` and a status word (`open`, `provisional`, `owner-confirmed`). One per line, newest last.
 
 - RULING: MOV-2 | Keyboard has no walk key in M1; it always runs | Bindings are remappable later (design section 16); the stick already walks | provisional
 - RULING: DOD-1 | Roll fires on release, not on press | It is the only way one button can be both sprint and dodge; `sprint.holdSec` keeps the delay short | provisional
-- RULING: LOAD-1 | Load is a setup number in M1, not computed from worn plates | Plates arrive in M2; the tiers and their rolls are already real | provisional
 - RULING: ZONE-3 | Zone flick is a cross with Torso at the centre and a flick off the edge clears it | The design only says "flick to move the reticle"; a cross matches where the zones are on a body and reaches every zone in two flicks | provisional
 - RULING: ZONE-4 | The lead arm is always the target's right arm | Left-handed enemies are not in the slice | provisional
 - RULING: LOCK-1 | One target cannot be switched in M1 | The corridor has one dummy; switching between targets is specified with the first enemies in M2 | provisional
 - RULING: SAV-2 | A new game saves at once | KB rule 22 wants Continue from the first playable minute, before the first rest | provisional
 - RULING: TOUCH-3 | Zones are picked by a swipe, not by tapping the cells of the target card | The cells are smaller than 48 px and sit at the top of the screen, away from the thumbs; a swipe mirrors the right-stick flick | provisional
-- RULING: IN-1 | Jump, guard, attacks and items are not inputs yet | M1 is movement, lock and rest only (PLAN M1) | provisional
-- RULING: Q6 | Zone lock's attack-speed cost is not modelled | There are no attacks until M2 | open
+- RULING: IN-1 | Jump, kick, two-handing and the Drill are not inputs yet | The slice plan adds them with the first district (PLAN M4) | provisional
+- RULING: Q6 | Aiming with a zone lock makes the wind-up 10% longer | The design asks for a small cost so aiming is a choice; the duel sim's pilot aims every swing and still wins | provisional
+- RULING: PLATE-6 | A rest and a respawn re-seat lost plates for free | Salvage, the second-death wreck and the Fitter's bench need the district and its economy (PLAN M4); until then a lost plate must not be lost for good | provisional
+- RULING: HIT-2 | Zones are chosen by the move's arc or the zone lock, not by tracing the weapon through the body | Generated models and their hit volumes arrive in M3; the arc rule is the design's "natural arc" and is deterministic | provisional
+- RULING: HIT-2 | A horizontal swing lands on the arm nearest the attacker's weapon side | The design says "the nearer arm"; from the front that is the side the swing comes round from, and circling changes it | provisional
+- RULING: DT-1 | Thermal, Shock, Caustic and the status effects (Bleed, Concussion) are not in the slice | The duel has no source of them; the first district's enemies bring them (PLAN M4) | provisional
+- RULING: CRIT-1 | A backstab needs the enemy not to be attacking, and the dummy cannot be backstabbed | An attacking enemy is turning toward its target; the dummy is for drilling zone damage, not criticals | provisional
+- RULING: CRIT-2 | A critical holds its victim with a stun instead of a paired animation | Paired animations need the M3 skeleton; the rule outcome is the same | provisional
+- RULING: STANCE-1 | The player has no Stance meter | The design gives it to enemies only; the player's equivalent is the guard break | provisional
+- RULING: COL-2 | Solids win over bodies | An enemy pinned to a wall by the player was pushed into the wall; a brief body overlap is the lesser fault | provisional
+- RULING: DEATH-2 | Death drops nothing yet | Currency and plate recovery arrive with the economy (PLAN M4) | provisional
+- RULING: LOAD-3 | Capacity is a single number, not an attribute | Attributes and levelling are in the design's sections 4 and 5 and arrive after the slice's combat is proven | provisional
+- RULING: AI-4 | The Warden's numbers live in the enemy data file, not in tuning | Each enemy kind will have its own; the validator checks the file's shape | provisional
+- RULING: SAV-4 | M1 saves (version 1) are refused with a reason | The state gained fighters, plates and drops; an M1 save is a few minutes of a test corridor | provisional
 
 ## Sources
 `docs/GAME-DESIGN.md` (2026-12-24); `PLAN.md` D3, D9-D11; KB `recipe.md` section 11, `rules.md` rules 2, 22, 24, 30.

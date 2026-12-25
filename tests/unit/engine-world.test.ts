@@ -11,7 +11,7 @@ function course(seed: number, skill: 'person' | 'perfect' = 'person') {
   const s = game({ seed })
   const pilot = createPilot(seed, skill)
   const bad: string[] = []
-  while (!pilot.done && s.tick < T.sim.courseSec * HZ) {
+  while (!pilot.done && !pilot.duel && s.tick < T.sim.courseSec * HZ) { // the course; the duel has its own test (SIM-3)
     const prev = structuredClone(s)
     stepInPlace(s, pilotInput(pilot, s))
     bad.push(...checkInvariants(prev, s))
@@ -26,11 +26,11 @@ describe('lock-on', () => {
     expect(query.hud(s).lock).toMatchObject({ name: 'Drill dummy', dist: 6, zoneLabel: 'No zone' })
     // a second target, closer but well off the camera's line, loses; dead ahead and nearer, it wins
     const two = inHall()
-    two.targets.push({ id: 'side', kind: 'dummy', name: 'Side', pos: { x: -4, z: 27 }, yaw: 0, radius: 0.45 })
+    two.targets.push({ ...structuredClone(two.targets[0]), id: 'side', name: 'Side', pos: { x: -4, z: 27 }, yaw: 0 })
     press(two, { lock: true })
     expect(two.player.lock!.id).toBe('dummy-1')
     const near = inHall()
-    near.targets.push({ id: 'near', kind: 'dummy', name: 'Near', pos: { x: 0.2, z: 27 }, yaw: 0, radius: 0.45 })
+    near.targets.push({ ...structuredClone(near.targets[0]), id: 'near', name: 'Near', pos: { x: 0.2, z: 27 }, yaw: 0 })
     press(near, { lock: true })
     expect(near.player.lock!.id).toBe('near')
     const far = game(); far.player.pos = { x: 0, z: 30 - T.lock.range - 0.5 }
@@ -275,7 +275,7 @@ describe('invariants and pilots', () => {
 
   it('SIM-1 the course pilot plays like a person: slower and less direct than the perfect one, and it does every part', () => {
     const person = course(11), perfect = course(11, 'perfect')
-    expect(person.pilot.done).toBe(true); expect(perfect.pilot.done).toBe(true)
+    expect(person.pilot.duel).toBe(true); expect(perfect.pilot.duel).toBe(true)
     expect(person.s.tick).toBeGreaterThan(perfect.s.tick + HZ) // reaction times add up
     expect(course(12).s.stats.distance).not.toBe(person.s.stats.distance) // and seeds differ
     expect(person.s.stats).toMatchObject({ rests: 1, locks: 1, backsteps: 1 })
@@ -289,7 +289,7 @@ describe('invariants and pilots', () => {
     for (let seed = 1; seed <= 30; seed++) {
       const c = course(seed)
       expect(c.bad, `seed ${seed}`).toEqual([])
-      expect(c.pilot.done, `seed ${seed}`).toBe(true)
+      expect(c.pilot.duel, `seed ${seed}`).toBe(true)
       expect(c.s.tick).toBeLessThan(T.sim.courseSec * HZ)
     }
   })

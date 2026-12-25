@@ -162,7 +162,7 @@ for (const [w, h] of [[390, 844], [844, 390], [360, 640], [1024, 768]] as const)
     const page = await phone(browser, w, h)
     const check = async (what: string) => {
       expect(await layoutProblems(page), what).toEqual([])
-      for (const sel of ['[data-touch="dodge"]', '[data-touch="lock"]', '[data-touch="pause"]']) {
+      for (const sel of ['dodge', 'lock', 'pause', 'light', 'heavy', 'guard', 'parry', 'item', 'swap'].map((k) => `[data-touch="${k}"]`)) {
         const b = (await page.locator(sel).boundingBox())!
         expect(Math.min(b.width, b.height), `${sel} ${what}`).toBeGreaterThanOrEqual(48)
         const c = { x: b.x + b.width / 2, y: b.y + b.height / 2 }

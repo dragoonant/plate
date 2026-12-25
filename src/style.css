@@ -170,3 +170,43 @@ body.touch #prompt.held { background: var(--sodium); }
 @media (max-height: 520px) {
   body.touch .slip { top: 30%; }
 }
+
+/* ---- M2: plates, the target's health and stance, the fallen stamp, and the fighting buttons [UI-7, UI-8, TOUCH-7] */
+.plates { grid-column: 2 / 4; display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * 0.2); }
+.plates i { font-style: normal; font-family: var(--stencil); font-size: calc(var(--u) * 0.72); letter-spacing: 0.02em; text-align: center; padding: calc(var(--u) * 0.18) 0; color: var(--ink); background: var(--concrete); box-shadow: inset 0 0 0 1px var(--ink); white-space: nowrap; overflow: hidden; }
+.plates i.cracked, .zones i.cracked { background: repeating-linear-gradient(135deg, var(--paper) 0 4px, var(--oxide) 4px 6px); color: var(--ink); }
+.plates i.bare, .zones i.bare { background: none; color: var(--oxide); box-shadow: inset 0 0 0 1px var(--oxide); text-decoration: line-through; }
+.zones i.on.cracked, .zones i.on.bare { box-shadow: inset 0 0 0 2px var(--ink); }
+#target .row { display: grid; grid-template-columns: calc(var(--u) * 5.2) 1fr; align-items: center; gap: calc(var(--u) * 0.5); margin-bottom: calc(var(--u) * 0.3); }
+#target .row label { font-size: calc(var(--u) * 0.85); }
+#target .row .bar { height: calc(var(--u) * 0.8); }
+#target [data-t-state] { color: var(--concrete-dark); }
+#target [data-t-state].open { color: var(--paper); background: var(--oxide); padding: 0 calc(var(--u) * 0.4); }
+#fallen { position: absolute; left: 0; right: 0; top: 38%; text-align: center; font-size: calc(var(--u) * 4.2); color: var(--oxide); background: rgba(20, 23, 26, 0.72); padding: calc(var(--u) * 0.8) 0; white-space: nowrap; }
+#touch [data-touch='dodge'] { right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); width: 80px; height: 80px; }
+#touch [data-touch='lock'] { right: calc(26px + env(safe-area-inset-right, 0px)); bottom: calc(110px + env(safe-area-inset-bottom, 0px)); width: 60px; height: 60px; }
+#touch [data-touch='swap'] { right: calc(30px + env(safe-area-inset-right, 0px)); bottom: calc(178px + env(safe-area-inset-bottom, 0px)); width: 52px; height: 52px; border-radius: 50%; font-size: 11px; }
+#touch [data-touch='light'] { right: calc(104px + env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); width: 76px; height: 76px; border-radius: 50%; font-size: 17px; }
+#touch [data-touch='heavy'] { right: calc(110px + env(safe-area-inset-right, 0px)); bottom: calc(106px + env(safe-area-inset-bottom, 0px)); width: 64px; height: 64px; border-radius: 50%; font-size: 12px; }
+#touch [data-touch='item'] { right: calc(116px + env(safe-area-inset-right, 0px)); bottom: calc(178px + env(safe-area-inset-bottom, 0px)); width: 52px; height: 52px; border-radius: 50%; font-size: 11px; }
+#touch [data-touch='guard'] { right: calc(188px + env(safe-area-inset-right, 0px)); bottom: calc(52px + env(safe-area-inset-bottom, 0px)); width: 64px; height: 64px; border-radius: 50%; font-size: 12px; }
+#touch [data-touch='parry'] { right: calc(184px + env(safe-area-inset-right, 0px)); bottom: calc(124px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; border-radius: 50%; font-size: 11px; }
+@media (max-width: 620px) {
+  body.touch #prompt { bottom: calc(244px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 380px) {
+  #stick:not(.held) { left: calc(10px + env(safe-area-inset-left, 0px)); width: 88px; height: 88px; }
+}
+@media (max-width: 620px) {
+  body.touch #target { top: calc(var(--u) * 16.4); }
+}
+@media (max-width: 380px) {
+  #touch [data-touch='dodge'] { right: calc(10px + env(safe-area-inset-right, 0px)); width: 72px; height: 72px; }
+  #touch [data-touch='lock'] { right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(102px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; }
+  #touch [data-touch='swap'] { right: calc(21px + env(safe-area-inset-right, 0px)); bottom: calc(166px + env(safe-area-inset-bottom, 0px)); width: 50px; height: 50px; }
+  #touch [data-touch='light'] { right: calc(88px + env(safe-area-inset-right, 0px)); width: 68px; height: 68px; }
+  #touch [data-touch='heavy'] { right: calc(93px + env(safe-area-inset-right, 0px)); bottom: calc(98px + env(safe-area-inset-bottom, 0px)); width: 58px; height: 58px; }
+  #touch [data-touch='item'] { right: calc(97px + env(safe-area-inset-right, 0px)); bottom: calc(164px + env(safe-area-inset-bottom, 0px)); width: 50px; height: 50px; }
+  #touch [data-touch='guard'] { right: calc(162px + env(safe-area-inset-right, 0px)); bottom: calc(46px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; }
+  #touch [data-touch='parry'] { right: calc(164px + env(safe-area-inset-right, 0px)); bottom: calc(110px + env(safe-area-inset-bottom, 0px)); width: 52px; height: 52px; }
+}

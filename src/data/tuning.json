@@ -1,14 +1,172 @@
 {
   "$comment": "Every rules number. Groups and keys are named in docs/spec/10-rules.md; npm run validate:data checks both ways.",
-  "sim": { "hz": 60, "courseSec": 90 },
-  "player": { "radius": 0.4, "hpMax": 100 },
-  "move": { "deadzone": 0.12, "walkStick": 0.55, "walkSpeed": 1.6, "runSpeed": 4.2, "sprintSpeed": 6.4, "lockSpeed": 3.6, "accel": 30, "decel": 36, "turnRate": 12 },
-  "sprint": { "holdSec": 0.25 },
-  "stamina": { "max": 100, "regenDelaySec": 0.8, "regenPerSec": 45, "sprintPerSec": 11 },
-  "load": { "default": 0.5, "lightBelow": 0.3, "heavyFrom": 0.7, "overFrom": 1.0, "rollDist": [4.6, 4.0, 3.0], "rollSec": [0.6, 0.7, 0.95], "rollIframeSec": [0.3, 0.22, 0.18], "regenScale": [1.1, 1.0, 0.8, 0.5] },
-  "dodge": { "rollCost": 18, "backstepCost": 10, "bufferSec": 0.3, "iframeStartSec": 0.03, "backstepDist": 2.2, "backstepSec": 0.45, "backstepIframeSec": 0.13 },
-  "lock": { "range": 15, "breakRange": 20, "coneDeg": 55, "distWeight": 2, "losGraceSec": 1.0, "eyeHeight": 1.5 },
-  "dummy": { "radius": 0.45, "headY": 1.62, "torsoY": 1.2, "armY": 1.25, "armX": 0.42, "legsY": 0.5 },
-  "muster": { "radius": 1.8, "restSec": 1.6 },
-  "camera": { "distance": 3.4, "minDistance": 0.5, "hideBelow": 0.9, "pivotHeight": 1.5, "shoulder": 0.5, "pitchMin": -0.6, "pitchMax": 0.5 }
+  "sim": {
+    "hz": 60,
+    "courseSec": 90,
+    "duelSec": 150
+  },
+  "player": {
+    "radius": 0.4,
+    "hpMax": 100,
+    "capacity": 60
+  },
+  "move": {
+    "deadzone": 0.12,
+    "walkStick": 0.55,
+    "walkSpeed": 1.6,
+    "runSpeed": 4.2,
+    "sprintSpeed": 6.4,
+    "lockSpeed": 3.6,
+    "accel": 30,
+    "decel": 36,
+    "turnRate": 12
+  },
+  "sprint": {
+    "holdSec": 0.25
+  },
+  "stamina": {
+    "max": 100,
+    "regenDelaySec": 0.8,
+    "regenPerSec": 45,
+    "sprintPerSec": 11
+  },
+  "load": {
+    "lightBelow": 0.3,
+    "heavyFrom": 0.7,
+    "overFrom": 1.0,
+    "rollDist": [
+      4.6,
+      4.0,
+      3.0
+    ],
+    "rollSec": [
+      0.6,
+      0.7,
+      0.95
+    ],
+    "rollIframeSec": [
+      0.3,
+      0.22,
+      0.18
+    ],
+    "regenScale": [
+      1.1,
+      1.0,
+      0.8,
+      0.5
+    ]
+  },
+  "dodge": {
+    "rollCost": 18,
+    "backstepCost": 10,
+    "bufferSec": 0.3,
+    "iframeStartSec": 0.03,
+    "backstepDist": 2.2,
+    "backstepSec": 0.45,
+    "backstepIframeSec": 0.13
+  },
+  "lock": {
+    "range": 15,
+    "breakRange": 20,
+    "coneDeg": 55,
+    "distWeight": 2,
+    "losGraceSec": 1.0,
+    "eyeHeight": 1.5
+  },
+  "dummy": {
+    "radius": 0.45,
+    "headY": 1.62,
+    "torsoY": 1.2,
+    "armY": 1.25,
+    "armX": 0.42,
+    "legsY": 0.5,
+    "resetSec": 6
+  },
+  "muster": {
+    "radius": 1.8,
+    "restSec": 1.6
+  },
+  "camera": {
+    "distance": 3.4,
+    "minDistance": 0.5,
+    "hideBelow": 0.9,
+    "pivotHeight": 1.5,
+    "shoulder": 0.5,
+    "pitchMin": -0.6,
+    "pitchMax": 0.5
+  },
+  "plate": {
+    "crackAt": 0.3,
+    "crackedAbsorb": 0.5,
+    "crackedPoise": 0.5,
+    "critIntegrity": 3,
+    "dropDist": 0.9
+  },
+  "dtype": {
+    "bluntPlate": 1.6,
+    "bluntHardnessIgnore": 0.5,
+    "bluntFlesh": 0.85,
+    "slashPlate": 0.35,
+    "slashFlesh": 1.35,
+    "pierceBypass": 0.35,
+    "piercePlate": 0.7,
+    "pierceFlesh": 1.1,
+    "pierceCounter": 1.25
+  },
+  "exposed": {
+    "headCrit": 1.5,
+    "torsoPoise": 0.75,
+    "leadArmCost": 1.2,
+    "offArmStability": 0.6,
+    "offArmParry": 0.6,
+    "legsIframe": 0.6,
+    "legsSpeed": 0.8,
+    "legsStumbleSec": 0.35,
+    "fumbleSec": 0.6
+  },
+  "poise": {
+    "base": 10,
+    "resetSec": 4,
+    "staggerSec": 0.7
+  },
+  "stance": {
+    "resetSec": 5,
+    "flooredSec": 3,
+    "exposedMult": 1.5
+  },
+  "guard": {
+    "arcDeg": 75,
+    "moveSpeed": 1.6,
+    "regenScale": 0.35,
+    "breakSec": 1.6,
+    "counterWindowSec": 0.5
+  },
+  "parry": {
+    "startSec": 0.05,
+    "recoverSec": 0.45,
+    "cost": 12,
+    "stunSec": 1.8
+  },
+  "crit": {
+    "reach": 2.0,
+    "frontDeg": 60,
+    "backArcDeg": 50,
+    "mult": 1.6
+  },
+  "attack": {
+    "bufferSec": 0.3,
+    "zoneAimSlow": 1.1,
+    "chargeSec": 0.8,
+    "chargeMult": 1.35,
+    "turnRate": 7
+  },
+  "stim": {
+    "count": 3,
+    "heal": 45,
+    "useSec": 1.1,
+    "healAtSec": 0.6
+  },
+  "death": {
+    "fadeSec": 2.5
+  }
 }

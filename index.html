@@ -21,7 +21,9 @@
             <i data-zone="right"></i>
             <i data-zone="legs">LEGS</i>
           </div>
-          <div class="card-foot">ZONE <b data-zone-label></b></div>
+          <div class="row"><label>HEALTH</label><div class="bar"><div class="fill hp" data-t-hp-fill></div></div></div>
+          <div class="row" data-t-stance-row><label>STANCE</label><div class="bar"><div class="fill st" data-t-stance-fill></div></div></div>
+          <div class="card-foot"><span>ZONE <b data-zone-label></b></span><b data-t-state></b></div>
           <div class="swipe-note">Swipe right side to pick</div>
         </div>
         <div id="slip" class="slip" hidden></div>
@@ -29,8 +31,11 @@
         <div id="card" class="card" data-hud>
           <div class="row"><label>HEALTH</label><div class="bar"><div class="fill hp" data-hp-fill></div></div><span class="num" data-hp></span></div>
           <div class="row"><label>STAMINA</label><div class="bar"><div class="fill st" data-st-fill></div></div><span class="num" data-st></span></div>
+          <div class="row"><label>PLATES</label><div class="plates" data-plates><i data-p="head">HEAD</i><i data-p="torso">TORSO</i><i data-p="leadArm">LEAD</i><i data-p="offArm">OFF</i><i data-p="legs">LEGS</i></div></div>
+          <div class="card-foot"><span data-weapon></span><span data-stims></span></div>
           <div class="card-foot"><span data-load></span><span data-act></span></div>
         </div>
+        <div id="fallen" class="stencil" data-hud hidden>WARDEN DOWN</div>
         <div id="hints" class="card" data-hud>
           <dl data-hints></dl>
         </div>
@@ -39,6 +44,12 @@
           <div id="stick" data-hud><b></b></div>
           <button type="button" data-touch="lock" data-hud><span>LOCK</span></button>
           <button type="button" data-touch="dodge" data-hud><span>ROLL</span><small>hold: sprint</small></button>
+          <button type="button" data-touch="light" data-hud><span>HIT</span></button>
+          <button type="button" data-touch="heavy" data-hud><span>HEAVY</span><small>hold</small></button>
+          <button type="button" data-touch="guard" data-hud><span>GUARD</span><small>hold</small></button>
+          <button type="button" data-touch="parry" data-hud><span>PARRY</span></button>
+          <button type="button" data-touch="item" data-hud><span>STIM</span><small data-touch-stims></small></button>
+          <button type="button" data-touch="swap" data-hud><span>SWAP</span></button>
           <button type="button" data-touch="pause" data-hud aria-label="Pause"><span>II</span></button>
         </div>
       </div>
@@ -47,16 +58,16 @@
         <div class="board-col">
           <div class="kicker">HALCYON BLOCK · WARDEN DUTY ROSTER</div>
           <h1>PLATE</h1>
-          <p class="brief">Stood down nine years ago and never told why. Sub-basement B-03: one corridor, one duty station, one drill dummy. Walk it, run it, roll it.</p>
+          <p class="brief">Stood down nine years ago and never told why. Sub-basement B-03: a drill dummy, and in the yard one Warden who never stood down. Break the plate, cut what is under it.</p>
           <nav class="menu">
             <button data-action="continue" hidden><span>CONTINUE</span><span class="sub" data-sub></span></button>
-            <button data-action="new"><span>NEW DUTY</span><span class="sub">Sub-basement B-03 · drill corridor</span></button>
+            <button data-action="new"><span>NEW DUTY</span><span class="sub">Sub-basement B-03 · hall and yard</span></button>
             <button data-action="controls"><span>CONTROLS</span><span class="sub">Controller or keyboard and mouse</span></button>
             <button data-action="discard" hidden><span>DISCARD SAVE</span><span class="sub">Strike the saved duty from the roster</span></button>
           </nav>
           <p class="note" data-save-note></p>
           <p class="note" data-device-note></p>
-          <p class="credit">An original game by evilgouki · working title · milestone 1</p>
+          <p class="credit">An original game by evilgouki · working title · milestone 2</p>
         </div>
       </section>
 
@@ -85,10 +96,18 @@
               <tr><td>Sprint</td><td class="t">Hold ROLL</td><td>Hold B</td><td>Hold Space</td></tr>
               <tr><td>Lock on / off</td><td class="t">Tap LOCK</td><td>Click right stick</td><td>Q or middle button</td></tr>
               <tr><td>Pick a zone</td><td class="t">Locked on, swipe on the right</td><td>Flick right stick</td><td>Arrow keys or wheel</td></tr>
-              <tr><td>Rest</td><td class="t">Tap the REST tag</td><td>X at a duty station</td><td>E at a duty station</td></tr>
+              <tr><td>Light attack</td><td class="t">Tap HIT</td><td>RB</td><td>Left button or J</td></tr>
+              <tr><td>Heavy attack</td><td class="t">Tap HEAVY, hold to charge</td><td>RT, hold to charge</td><td>F or K, hold to charge</td></tr>
+              <tr><td>Guard</td><td class="t">Hold GUARD</td><td>Hold LB</td><td>Hold right button or L</td></tr>
+              <tr><td>Parry</td><td class="t">Tap PARRY</td><td>LT</td><td>C or I</td></tr>
+              <tr><td>Critical</td><td class="t">HIT a foe who is open</td><td>RB on a foe who is open</td><td>Light attack on a foe who is open</td></tr>
+              <tr><td>Use a stim</td><td class="t">Tap STIM</td><td>X</td><td>R</td></tr>
+              <tr><td>Swap weapon</td><td class="t">Tap SWAP</td><td>D-pad right</td><td>X</td></tr>
+              <tr><td>Rest</td><td class="t">Tap the REST tag</td><td>A at a duty station</td><td>E at a duty station</td></tr>
               <tr><td>Pause</td><td class="t">II, top right</td><td>Menu</td><td>Esc or P</td></tr>
             </tbody>
           </table>
+          <p class="note">A baton breaks plate; a blade cuts what is bare. A foe is open after your parry, when their guard breaks, when they are floored, or from behind.</p>
           <p class="note">Locked on, flick or swipe toward the part you want: up for the head, down for the legs, left or right for an arm. Flick back for the torso, or past the edge to let go of the zone.</p>
           <nav class="menu"><button data-action="close"><span>BACK</span></button></nav>
         </div>

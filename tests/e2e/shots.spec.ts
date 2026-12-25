@@ -62,3 +62,65 @@ test('shots: phone-size title and HUD', async ({ browser }) => {
   await land.screenshot({ path: 'test-results/shots/m1-play-844.jpg', type: 'jpeg', quality: 86 })
   await wide.close()
 })
+
+test('shots: M2 dummy sheared, the Warden duel, open, fallen', async ({ page }) => {
+  test.setTimeout(240_000)
+  fs.mkdirSync('test-results/shots', { recursive: true })
+  const shot = (name: string) => page.screenshot({ path: `test-results/shots/${name}.jpg`, type: 'jpeg', quality: 86 })
+  await boot(page)
+  await shot('m2-title')
+  await newDuty(page)
+  await page.evaluate(() => { const p = window.__plate; p.advance(3); p.place(0.5, 28.4, -0.3); p.look(-0.5, -0.18); const d = p.state().targets[0]; d.plates.offArm!.integrity = 2; d.plates.torso!.integrity = 20 })
+  await press(page, { lock: true })
+  await press(page, { light: true })
+  for (let i = 0; i < 8; i++) await page.evaluate(() => window.__plate.advance(0.1))
+  await shot('m2-dummy-sheared')
+  // the Warden: mid-swing with the player's shield up
+  await page.evaluate(() => { const p = window.__plate; p.place(0.3, 43.6, 0); p.look(0.6, -0.16); p.advance(0.1) })
+  await press(page, { lock: true })
+  await page.evaluate(() => {
+    const p = window.__plate
+    p.drive({ guard: true })
+    for (let i = 0; i < 120 && !p.state().targets[1].atk; i++) p.advance(0.1)
+    const w = p.state().targets[1]
+    if (w.atk) p.advance(Math.max(1, w.atk.windup - w.atk.tick) / 60)
+  })
+  await shot('m2-warden-swing')
+  await page.evaluate(() => {
+    const p = window.__plate, s = p.state(), w = s.targets[1]
+    p.drive(null)
+    w.atk = null; w.plates.leadArm = null; w.plates.torso!.integrity = 20; w.hp = 150; w.stance = w.stanceMax
+    w.stun = { kind: 'floored', ticks: 170 }; w.act = 'stun'
+    s.drops.push({ id: 'shot', plate: 'lineLeadBrace', zone: 'leadArm', from: w.id, x: w.pos.x + 0.9, z: w.pos.z - 0.5, yaw: 0.7 })
+    s.player.plates.head = null; s.player.plates.offArm!.integrity = 8; s.player.hp = 62; s.player.weapon = 1
+    for (let i = 0; i < 6; i++) p.advance(0.1)
+  })
+  await press(page, { zoneX: -1 })
+  await page.evaluate(() => window.__plate.advance(0.3))
+  await shot('m2-warden-open')
+  await press(page, { light: true })
+  await page.evaluate(() => { for (let i = 0; i < 5; i++) window.__plate.advance(0.07) })
+  await shot('m2-critical')
+  await page.evaluate(() => { const p = window.__plate; p.state().player.hp = 0; for (let i = 0; i < 8; i++) p.advance(0.1) })
+  await shot('m2-fallen')
+})
+
+test('shots: M2 phone-size fight', async ({ browser }) => {
+  for (const [w, h] of [[390, 844], [844, 390]] as const) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })
+    const page = await ctx.newPage()
+    await boot(page)
+    await newDuty(page, 'tap')
+    await page.evaluate(() => { const p = window.__plate; p.advance(3); p.place(0.3, 43.6, 0); p.look(0.5, -0.16); p.advance(0.1) })
+    await press(page, { lock: true })
+    await page.evaluate(() => {
+      const p = window.__plate, s = p.state(), wd = s.targets[1]
+      wd.plates.leadArm = null; wd.hp = 150
+      wd.stun = { kind: 'floored', ticks: 170 }; wd.act = 'stun'
+      s.player.plates.head = null; s.player.hp = 62
+      for (let i = 0; i < 6; i++) p.advance(0.1)
+    })
+    await page.screenshot({ path: `test-results/shots/m2-play-${w}.jpg`, type: 'jpeg', quality: 86 })
+    await ctx.close()
+  }
+})

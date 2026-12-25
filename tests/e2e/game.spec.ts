@@ -42,13 +42,13 @@ test('UI-2 SIM-1 the pilot walks the whole course in the browser and the HUD nev
   await page.evaluate(() => window.__plate.autopilot(true))
   const texts: string[] = []
   let sawTarget = false, sawPrompt = false
-  for (let i = 0; i < 120 && !(await page.evaluate(() => window.__plate.pilotDone())); i++) {
+  for (let i = 0; i < 160 && (await page.evaluate(() => window.__plate.pilotAt())) === 'course'; i++) {
     await page.evaluate(() => window.__plate.advance(0.25))
     texts.push(await page.locator('#hud').innerText())
     sawTarget ||= await page.locator('#target').isVisible()
     sawPrompt ||= await page.locator('#prompt').isVisible()
   }
-  expect(await page.evaluate(() => window.__plate.pilotDone())).toBe(true)
+  expect(await page.evaluate(() => window.__plate.pilotAt())).toBe('duel')
   const all = texts.join('\n').toUpperCase() // the stencil face is set in capitals
   expect(all).not.toMatch(/undefined|NaN|null/)
   for (const word of ['SUB-BASEMENT B-03', 'HEALTH', 'STAMINA', '100 / 100', 'Standard load', 'Drill dummy', 'ZONE', 'HEAD', 'LEAD', 'Rested · saved', 'Roll', 'Backstep', 'Sprint', 'Locked on']) expect(all, word).toContain(word.toUpperCase())
@@ -65,7 +65,7 @@ test('SAV-2 SAV-3 a new duty saves at once, a rest saves again, and Continue reo
   await expect(page.getByRole('button', { name: 'CONTINUE' })).toBeHidden()
   await newDuty(page)
   const first = await page.evaluate(() => JSON.parse(localStorage.getItem('plate-save')!))
-  expect(first).toMatchObject({ game: 'plate', version: 1, summary: { muster: null, rests: 0 } })
+  expect(first).toMatchObject({ game: 'plate', version: 2, summary: { muster: null, rests: 0 } })
   expect(first.snapshot.tick).toBe(0)
   // walking about does not save
   await page.evaluate(() => { const p = window.__plate; p.drive({ moveY: 1 }); p.advance(1); p.drive(null) })
@@ -236,6 +236,7 @@ test('UI-6 IN-1 keyboard and pad both play, and the hints follow the device used
   await expect.poll(async () => (await st()).player.pos.z).toBeGreaterThan(24.6)
   expect(await page.evaluate(() => window.__plate.device())).toBe('pad')
   await expect(page.locator('#hints')).toContainText('L stick')
+  await expect(page.locator('#hints')).toContainText('RB / RT')
   const pad = (fn: string) => page.evaluate(new Function('const p = window.__pad; ' + fn) as () => void)
   await pad('p.axes[1] = 0')
   await expect.poll(async () => Math.hypot((await st()).player.vel.x, (await st()).player.vel.z)).toBe(0)

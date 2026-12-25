@@ -1,13 +1,22 @@
-// The rules engine for the M1 slice: one fixed tick per call, pure, plain-JSON state (docs/spec/10-rules.md).
-import type { GameEvent, GameState, Input, LevelDef, Setup, Target, Tuning, Vec2, Vec3, ZoneId } from './types.ts'
+// The rules engine: one fixed tick per call, pure, plain-JSON state (docs/spec/10-rules.md).
+import type { Enemy, Fighter, GameEvent, GameState, Input, LevelDef, Player, Setup, Target, Tuning, Vec2, Vec3, ZoneId } from './types.ts'
 import { ZONES } from './types.ts'
 import { seedRng } from './rng.ts'
-import { defaultLevelId, getLevel, levelIds, loadTierIndex, resolveTuning, setupLoad } from './tuning.ts'
+import { defaultLevelId, getLevel, levelIds, loadTierIndex, resolveTuning } from './tuning.ts'
 import { fwdOf, pushOut, rightOf, sightClear, turnToward, wrapAngle, yawOf } from './geom.ts'
+import { enemyDef, moveDef, playerKit, kitDef } from './gear.ts'
+import { attackCost, attackPhase, canCancel, currentWeapon, facing, inStrike, kitPlates, newFighter, parryWindow, poiseMax, resolveHit, startAttack, stun, ticksOf, wornWeight } from './combat.ts'
+import type { HitContext } from './combat.ts'
+import { tickEnemy } from './enemy.ts'
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
-const ticksOf = (sec: number, hz: number): number => Math.max(1, Math.round(sec * hz))
+
+function newEnemy(T: Tuning, t: LevelDef['targets'][number]): Enemy {
+  const def = enemyDef(t.kind)
+  const f = newFighter(T, t.id, kitDef(def.kit), { x: t.x, z: t.z, yaw: t.yaw, radius: T.dummy.radius, hp: def.hp, stamina: def.stamina, poiseBase: def.poise, stance: def.stance })
+  return { ...f, kind: t.kind, name: t.name, post: { x: t.x, z: t.z, yaw: t.yaw }, ai: { mode: 'post', think: 0, strafe: 1, chain: 0, quiet: 0 } }
+}
 
 /** [ARCH-1] A new game at the level's start. A bad setup is repaired, never thrown on. */
 export function createGame(setup: Setup): GameState {
@@ -18,22 +27,27 @@ export function createGame(setup: Setup): GameState {
   if (raw.tuning && typeof raw.tuning === 'object') clean.tuning = structuredClone(raw.tuning)
   const T = resolveTuning(clean)
   const L = getLevel(levelId)
+  const body = newFighter(T, 'player', playerKit(), { x: L.start.x, z: L.start.z, yaw: L.start.yaw, radius: T.player.radius, hp: T.player.hpMax, stamina: T.stamina.max, poiseBase: T.poise.base, stance: 0 })
+  const player: Player = {
+    ...body,
+    vel: { x: 0, z: 0 }, actDir: { x: 0, z: 1 }, actDist: 0,
+    sprinting: false, dodgeHeld: 0, dodgeBuffer: 0, atkBuffer: 0, atkWant: null, winded: false, stims: T.stim.count, lock: null,
+    held: { dodge: false, lock: false, interact: false, zone: false, step: false, light: false, heavy: false, parry: false, item: false, swap: false },
+  }
   return {
-    v: 1,
+    v: 2,
     setup: clean,
     tick: 0,
     rng: seedRng(clean.seed),
-    player: {
-      pos: { x: L.start.x, z: L.start.z }, vel: { x: 0, z: 0 }, yaw: L.start.yaw,
-      hp: T.player.hpMax, stamina: T.stamina.max, staminaWait: 0,
-      act: 'free', actTick: 0, actTicks: 0, actDir: { x: 0, z: 1 }, actDist: 0,
-      invuln: false, sprinting: false, dodgeHeld: 0, dodgeBuffer: 0, winded: false, lock: null,
-      held: { dodge: false, lock: false, interact: false, zone: false, step: false },
-    },
-    targets: L.targets.map((t): Target => ({ id: t.id, kind: t.kind, name: t.name, pos: { x: t.x, z: t.z }, yaw: t.yaw, radius: T.dummy.radius })),
+    player,
+    targets: L.targets.map((t) => newEnemy(T, t)),
+    drops: [],
     lit: [],
     respawn: { muster: null, x: L.start.x, z: L.start.z, yaw: L.start.yaw },
-    stats: { distance: 0, sprintTicks: 0, rolls: 0, backsteps: 0, refused: 0, locks: 0, zoneChanges: 0, rests: 0 },
+    stats: {
+      distance: 0, sprintTicks: 0, rolls: 0, backsteps: 0, refused: 0, locks: 0, zoneChanges: 0, rests: 0,
+      swings: 0, hits: 0, hitsTaken: 0, blocks: 0, parries: 0, crits: 0, sheared: 0, platesLost: 0, stims: 0, deaths: 0, felled: 0,
+    },
   }
 }
 
@@ -47,6 +61,7 @@ export function sanitizeInput(raw: unknown): Input {
     moveX: mx, moveY: my, camYaw: wrapAngle(num(o.camYaw)),
     dodge: o.dodge === true, lock: o.lock === true, interact: o.interact === true,
     zoneX: Math.sign(num(o.zoneX)), zoneY: Math.sign(num(o.zoneY)), zoneStep: Math.sign(num(o.zoneStep)),
+    light: o.light === true, heavy: o.heavy === true, guard: o.guard === true, parry: o.parry === true, item: o.item === true, swap: o.swap === true,
   }
 }
 
@@ -58,7 +73,7 @@ export function step(state: GameState, input: unknown): { state: GameState; even
 }
 
 /** [ZONE-4] The target's lead (right) arm is on the camera's right. */
-export function leadOnRight(target: Target, camYaw: number): boolean {
+export function leadOnRight(target: { yaw: number }, camYaw: number): boolean {
   const r = rightOf(target.yaw), c = rightOf(camYaw)
   return r.x * c.x + r.z * c.z > 0
 }
@@ -85,7 +100,7 @@ export function stepZone(cur: ZoneId | null, by: number): ZoneId | null {
 }
 
 /** [ZONE-6] A zone's point on a target; centre mass for no zone. */
-export function zonePoint(T: Tuning, target: Target, zone: ZoneId | null): Vec3 {
+export function zonePoint(T: Tuning, target: { pos: Vec2; yaw: number }, zone: ZoneId | null): Vec3 {
   const r = rightOf(target.yaw), ax = T.dummy.armX
   switch (zone) {
     case 'head': return { x: target.pos.x, y: T.dummy.headY, z: target.pos.z }
@@ -96,11 +111,12 @@ export function zonePoint(T: Tuning, target: Target, zone: ZoneId | null): Vec3 
   }
 }
 
-/** [LOCK-1] The best target for a new lock, or null. */
+/** [LOCK-1] The best target for a new lock, or null. The dead are not targets. */
 export function pickLockTarget(T: Tuning, L: LevelDef, s: GameState, camYaw: number): Target | null {
   let best: Target | null = null
   let bestScore = Infinity
   for (const t of s.targets) {
+    if (t.dead) continue
     const dx = t.pos.x - s.player.pos.x, dz = t.pos.z - s.player.pos.z
     const dist = Math.hypot(dx, dz)
     if (dist > T.lock.range) continue
@@ -113,24 +129,80 @@ export function pickLockTarget(T: Tuning, L: LevelDef, s: GameState, camYaw: num
   return best
 }
 
-/** [COL-1, COL-2] Push the player out of solids and targets, then keep them inside the level's bounds. */
-function collide(T: Tuning, L: LevelDef, s: GameState): void {
-  const p = s.player.pos, r = T.player.radius
+/** [LOAD-3] Worn weight over capacity, unless the setup fixes it. */
+export function equipLoad(T: Tuning, s: GameState): number {
+  const o = s.setup.load
+  return typeof o === 'number' && Number.isFinite(o) && o >= 0 ? o : wornWeight(s.player) / T.player.capacity
+}
+
+/** [COL-1, COL-2] Push a circle out of solids and other bodies, then keep it inside the level's bounds. */
+export function collide(L: LevelDef, pos: Vec2, r: number, others: { pos: Vec2; radius: number }[]): void {
   for (let i = 0; i < 4; i++) {
     let moved = false
-    for (const sol of L.solids) if (pushOut(sol, p, r)) moved = true
-    for (const t of s.targets) {
-      const dx = p.x - t.pos.x, dz = p.z - t.pos.z, min = r + t.radius
+    for (const sol of L.solids) if (pushOut(sol, pos, r)) moved = true
+    for (const t of others) {
+      const dx = pos.x - t.pos.x, dz = pos.z - t.pos.z, min = r + t.radius
       const d2 = dx * dx + dz * dz
       if (d2 >= min * min) continue
       const d = Math.sqrt(d2)
-      if (d > 1e-9) { p.x = t.pos.x + (dx / d) * min; p.z = t.pos.z + (dz / d) * min } else p.z = t.pos.z - min
+      if (d > 1e-9) { pos.x = t.pos.x + (dx / d) * min; pos.z = t.pos.z + (dz / d) * min } else pos.z = t.pos.z - min
       moved = true
     }
     if (!moved) break
   }
-  p.x = clamp(p.x, L.bounds.x0 + r, L.bounds.x1 - r)
-  p.z = clamp(p.z, L.bounds.z0 + r, L.bounds.z1 - r)
+  for (const sol of L.solids) pushOut(sol, pos, r) // solids win: a body squeezed against a wall may overlap another body for a moment
+  pos.x = clamp(pos.x, L.bounds.x0 + r, L.bounds.x1 - r)
+  pos.z = clamp(pos.z, L.bounds.z0 + r, L.bounds.z1 - r)
+}
+
+/** [STUN-2] Count a stun down; the fighter is free again when it ends. */
+export function tickStun(f: Fighter): boolean {
+  if (!f.stun) return false
+  if (--f.stun.ticks <= 0) { f.stun = null; if (!f.dead) { f.act = 'free'; f.actTick = 0; f.actTicks = 0 } return false }
+  return true
+}
+
+/**
+ * [ATK-1, ATK-6, ATK-7] One tick of a fighter's attack: turn and lunge in the wind-up, strike while active, recover.
+ * `aim` is what the fighter turns toward; `hold` keeps a heavy charging at the end of its wind-up.
+ */
+export function tickAttack(ctx: HitContext, L: LevelDef, f: Fighter, opts: { aim: Vec2 | null; turnRate: number; hold: boolean; foes: Fighter[]; bodies: { pos: Vec2; radius: number }[] }): void {
+  const a = f.atk!
+  const { T, hz } = ctx
+  const move = moveDef(a.move)
+  const phase = attackPhase(a)
+  if (phase === 'windup' && opts.aim) f.yaw = turnToward(f.yaw, yawOf(opts.aim.x - f.pos.x, opts.aim.z - f.pos.z), opts.turnRate / hz)
+  const charging = phase === 'windup' && a.kind === 'heavy' && a.tick === a.windup - 1 && opts.hold && a.charge < ticksOf(T.attack.chargeSec, hz)
+  if (charging) { a.charge++; return }
+  if (phase !== 'recover' && move.lunge > 0) {
+    const fw = fwdOf(f.yaw), stepLen = move.lunge / (a.windup + a.active)
+    f.pos.x += fw.x * stepLen
+    f.pos.z += fw.z * stepLen
+    collide(L, f.pos, f.radius, opts.bodies)
+  }
+  if (phase === 'active') {
+    for (const d of opts.foes) {
+      if (a.kind === 'crit') { if (d.id !== a.victim || a.struck.includes(d.id)) continue } // [CRIT-2] a critical cannot miss its victim
+      else if (!inStrike(f, d, move)) continue
+      if (resolveHit(ctx, f, d) && f.atk) f.atk.struck.push(d.id)
+      if (!f.atk) return // parried
+    }
+  }
+  a.tick++
+  f.actTick = a.tick
+  if (a.tick >= a.windup + a.active + a.recover) { f.atk = null; f.act = 'free'; f.actTick = 0; f.actTicks = 0; f.invuln = false }
+}
+
+/** [MUS-2, DEATH-3] Everything a rest or a respawn puts back. */
+function refresh(T: Tuning, L: LevelDef, s: GameState): void {
+  const p = s.player
+  p.hp = p.hpMax; p.stamina = p.staminaMax; p.staminaWait = 0
+  p.plates = kitPlates(playerKit()) // RULING PLATE-6: until salvage exists, a rest re-seats lost plates
+  p.poise = poiseMax(T, p, T.poise.base); p.poiseWait = 0
+  p.stims = T.stim.count
+  p.atk = null; p.stun = null; p.guarding = false; p.blockTick = -1; p.atkBuffer = 0; p.atkWant = null
+  s.targets = L.targets.map((t) => newEnemy(T, t))
+  s.drops = []
 }
 
 /** [ARCH-2] One tick, mutating `s`. Never throws: every input is repaired first. */
@@ -141,7 +213,8 @@ export function stepInPlace(s: GameState, raw: unknown): GameEvent[] {
   const L = getLevel(s.setup.levelId)
   const hz = T.sim.hz, dt = 1 / hz
   const p = s.player
-  const tier = loadTierIndex(T, setupLoad(T, s.setup))
+  const tier = loadTierIndex(T, equipLoad(T, s))
+  const ctx: HitContext = { T, hz, s, events, poiseBase: (f) => (f.id === 'player' ? T.poise.base : enemyDef((f as Enemy).kind).poise) }
   s.tick++
 
   // ---- edges [IN-2]
@@ -150,6 +223,13 @@ export function stepInPlace(s: GameState, raw: unknown): GameEvent[] {
   const zoneNow = input.zoneX !== 0 || input.zoneY !== 0
   const flick: Dir | null = zoneNow && !p.held.zone ? (input.zoneY > 0 ? 'up' : input.zoneY < 0 ? 'down' : input.zoneX > 0 ? 'right' : 'left') : null
   const stepBy = input.zoneStep !== 0 && !p.held.step ? input.zoneStep : 0
+  const parryPress = input.parry && !p.held.parry
+  const itemPress = input.item && !p.held.item
+  const swapPress = input.swap && !p.held.swap
+  // [ATK-3] an attack asked for is kept a moment, like a dodge
+  if (input.light && !p.held.light) { p.atkWant = 'light'; p.atkBuffer = ticksOf(T.attack.bufferSec, hz) }
+  else if (input.heavy && !p.held.heavy) { p.atkWant = 'heavy'; p.atkBuffer = ticksOf(T.attack.bufferSec, hz) }
+  else if (p.atkBuffer > 0 && --p.atkBuffer === 0) p.atkWant = null
 
   // ---- dodge button: a short press is a dodge request, a long one is a sprint [DOD-1]
   const holdTicks = ticksOf(T.sprint.holdSec, hz)
@@ -168,122 +248,256 @@ export function stepInPlace(s: GameState, raw: unknown): GameEvent[] {
     ? { x: (f.x * input.moveY + r.x * input.moveX) / mag, z: (f.z * input.moveY + r.z * input.moveX) / mag } // [MOV-1]
     : { x: 0, z: 0 }
 
-  // ---- lock upkeep [LOCK-4, LOCK-5, LOCK-6]
-  const unlock = (reason: 'manual' | 'range' | 'sight' | 'rest') => {
+  const unlock = (reason: 'manual' | 'range' | 'sight' | 'rest' | 'dead') => {
     if (!p.lock) return
     const hadZone = p.lock.zone !== null
     p.lock = null
     events.push({ type: 'unlock', reason })
     if (hadZone) events.push({ type: 'zone', zone: null }) // [ZONE-5]
   }
-  let target = p.lock ? s.targets.find((t) => t.id === p.lock!.id) ?? null : null
-  if (p.lock && !target) unlock('manual')
-  if (p.lock && target) {
-    const dist = Math.hypot(target.pos.x - p.pos.x, target.pos.z - p.pos.z)
-    if (dist > T.lock.breakRange) unlock('range')
-    else if (sightClear(L.solids, p.pos, target.pos, T.lock.eyeHeight)) p.lock.blind = 0
-    else if (++p.lock.blind > ticksOf(T.lock.losGraceSec, hz)) unlock('sight')
-  }
-  if (lockPress && p.act !== 'rest') {
-    if (p.lock) unlock('manual') // [LOCK-3]
-    else {
-      const t = pickLockTarget(T, L, s, input.camYaw)
-      if (t) { p.lock = { id: t.id, zone: null, blind: 0 }; s.stats.locks++; events.push({ type: 'lock', id: t.id }) } // [LOCK-1, ZONE-1]
-      else events.push({ type: 'lockNone' }) // [LOCK-2]
-    }
-  }
-  target = p.lock ? s.targets.find((t) => t.id === p.lock!.id) ?? null : null
-  if (p.lock && target && (flick || stepBy !== 0)) {
-    const before = p.lock.zone
-    const after = flick ? flickZone(before, flick, leadOnRight(target, input.camYaw)) : stepZone(before, stepBy)
-    if (after !== before) { p.lock.zone = after; s.stats.zoneChanges++; events.push({ type: 'zone', zone: after }) }
-  }
-
-  // ---- starts: rest, roll, backstep
+  const live = (): Enemy[] => s.targets.filter((t) => !t.dead)
+  const from = { x: p.pos.x, z: p.pos.z }
   let spent = false
-  if (p.act === 'free') {
-    const here = interactPress ? L.musters.find((m) => Math.hypot(m.x - p.pos.x, m.z - p.pos.z) <= T.muster.radius) : undefined
-    if (here) { // [MUS-2]
-      unlock('rest')
-      p.act = 'rest'; p.actTick = 0; p.actTicks = ticksOf(T.muster.restSec, hz)
-      p.vel.x = 0; p.vel.z = 0; p.sprinting = false; p.dodgeBuffer = 0
-      p.hp = T.player.hpMax; p.stamina = T.stamina.max; p.staminaWait = 0
-      if (!s.lit.includes(here.id)) s.lit.push(here.id)
-      s.respawn = { muster: here.id, x: here.x, z: here.z, yaw: here.yaw }
-      s.stats.rests++
-      events.push({ type: 'rest', muster: here.id })
-    } else if (p.dodgeBuffer > 0) {
-      p.dodgeBuffer = 0
-      if (tier === 3) { s.stats.refused++; events.push({ type: 'dodgeRefused', reason: 'load' }) } // [LOAD-2]
-      else if (p.stamina <= 0) { s.stats.refused++; events.push({ type: 'dodgeRefused', reason: 'stamina' }) } // [STA-3, DOD-6]
-      else if (mag > 0) { // [DOD-2]
-        p.act = 'roll'; p.actTick = 0; p.actTicks = ticksOf(T.load.rollSec[tier], hz)
-        p.actDir = { x: dir.x, z: dir.z }; p.actDist = T.load.rollDist[tier]
-        p.yaw = yawOf(dir.x, dir.z); p.sprinting = false
-        p.stamina -= T.dodge.rollCost; spent = true
-        s.stats.rolls++
-        events.push({ type: 'roll', dir: { x: dir.x, z: dir.z } })
-      } else { // [DOD-4]
-        const back = fwdOf(p.yaw)
-        p.act = 'backstep'; p.actTick = 0; p.actTicks = ticksOf(T.dodge.backstepSec, hz)
-        p.actDir = { x: -back.x, z: -back.z }; p.actDist = T.dodge.backstepDist
-        p.sprinting = false
-        p.stamina -= T.dodge.backstepCost; spent = true
-        s.stats.backsteps++
-        events.push({ type: 'backstep' })
+
+  if (p.dead) {
+    // ---- [DEATH-2] down, then back at the last rest
+    p.vel.x = 0; p.vel.z = 0
+    if (++p.actTick >= p.actTicks) {
+      refresh(T, L, s)
+      p.dead = false; p.act = 'free'; p.actTick = 0; p.actTicks = 0; p.invuln = false
+      p.pos = { x: s.respawn.x, z: s.respawn.z }; p.yaw = s.respawn.yaw
+      p.dodgeBuffer = 0; p.sprinting = false
+      events.push({ type: 'respawn' })
+    }
+  } else {
+    tickStun(p)
+
+    // ---- lock upkeep [LOCK-4, LOCK-5, LOCK-6]
+    let target = p.lock ? s.targets.find((t) => t.id === p.lock!.id) ?? null : null
+    if (p.lock && !target) unlock('manual')
+    if (p.lock && target) {
+      const dist = Math.hypot(target.pos.x - p.pos.x, target.pos.z - p.pos.z)
+      if (target.dead) unlock('dead') // [LOCK-7]
+      else if (dist > T.lock.breakRange) unlock('range')
+      else if (sightClear(L.solids, p.pos, target.pos, T.lock.eyeHeight)) p.lock.blind = 0
+      else if (++p.lock.blind > ticksOf(T.lock.losGraceSec, hz)) unlock('sight')
+    }
+    if (lockPress && p.act !== 'rest') {
+      if (p.lock) unlock('manual') // [LOCK-3]
+      else {
+        const t = pickLockTarget(T, L, s, input.camYaw)
+        if (t) { p.lock = { id: t.id, zone: null, blind: 0 }; s.stats.locks++; events.push({ type: 'lock', id: t.id }) } // [LOCK-1, ZONE-1]
+        else events.push({ type: 'lockNone' }) // [LOCK-2]
       }
     }
-  } else if (p.dodgeBuffer > 0) p.dodgeBuffer-- // [IN-3] the request waits for the move under way to end
-
-  // ---- the tick's motion
-  const from = { x: p.pos.x, z: p.pos.z }
-  if (p.act === 'rest') { // [MUS-3]
-    p.vel.x = 0; p.vel.z = 0; p.sprinting = false; p.invuln = false
-    if (++p.actTick >= p.actTicks) { p.act = 'free'; p.actTick = 0; p.actTicks = 0; events.push({ type: 'rested', muster: s.respawn.muster ?? '' }) }
-  } else if (p.act === 'roll' || p.act === 'backstep') { // [DOD-5] committed: the stick is ignored
-    const start = Math.round(T.dodge.iframeStartSec * hz)
-    const iframes = Math.round((p.act === 'roll' ? T.load.rollIframeSec[Math.min(tier, 2)] : T.dodge.backstepIframeSec) * hz)
-    p.invuln = p.actTick >= start && p.actTick < start + iframes // [DOD-3]
-    const u0 = p.actTick / p.actTicks, u1 = (p.actTick + 1) / p.actTicks
-    const travel = p.actDist * (2 * u1 - u1 * u1 - (2 * u0 - u0 * u0)) // fastest first, easing to rest
-    p.pos.x += p.actDir.x * travel
-    p.pos.z += p.actDir.z * travel
-    collide(T, L, s)
-    if (++p.actTick >= p.actTicks) { p.act = 'free'; p.actTick = 0; p.actTicks = 0; p.invuln = false }
-  } else {
-    p.invuln = false
-    const sprint = input.dodge && p.dodgeHeld >= holdTicks && mag > 0 && p.stamina > 0 && !p.winded && tier < 3 // [MOV-5, LOAD-2]
-    p.sprinting = sprint
-    if (sprint) {
-      p.stamina -= T.stamina.sprintPerSec * dt
-      spent = true
-      s.stats.sprintTicks++
-      if (p.stamina <= 0) { p.stamina = 0; p.winded = true; events.push({ type: 'winded' }) } // [STA-4]
+    target = p.lock ? s.targets.find((t) => t.id === p.lock!.id) ?? null : null
+    if (p.lock && target && (flick || stepBy !== 0)) {
+      const before = p.lock.zone
+      const after = flick ? flickZone(before, flick, leadOnRight(target, input.camYaw)) : stepZone(before, stepBy)
+      if (after !== before) { p.lock.zone = after; s.stats.zoneChanges++; events.push({ type: 'zone', zone: after }) }
     }
-    const locked = !!p.lock && !!target
-    const walk = mag < T.move.walkStick
-    const speed = mag === 0 ? 0 : sprint ? T.move.sprintSpeed : walk ? T.move.walkSpeed : locked ? T.move.lockSpeed : T.move.runSpeed // [MOV-2, MOV-6]
-    const wantX = dir.x * speed, wantZ = dir.z * speed
-    const dvx = wantX - p.vel.x, dvz = wantZ - p.vel.z
-    const dv = Math.hypot(dvx, dvz)
-    const maxDv = (mag === 0 ? T.move.decel : T.move.accel) * dt // [MOV-3]
-    if (dv <= maxDv) { p.vel.x = wantX; p.vel.z = wantZ } else { p.vel.x += (dvx / dv) * maxDv; p.vel.z += (dvz / dv) * maxDv }
-    const turn = T.move.turnRate * dt
-    if (locked && !sprint) p.yaw = turnToward(p.yaw, yawOf(target!.pos.x - p.pos.x, target!.pos.z - p.pos.z), turn) // [MOV-6]
-    else if (mag > 0) p.yaw = turnToward(p.yaw, yawOf(dir.x, dir.z), turn) // [MOV-4]
-    p.pos.x += p.vel.x * dt
-    p.pos.z += p.vel.z * dt
-    collide(T, L, s)
-    p.vel.x = (p.pos.x - from.x) * hz // what the walls left of it
-    p.vel.z = (p.pos.z - from.z) * hz
+
+    // ---- [ATK-4] a recovering attack gives way to a dodge or the next attack
+    let chain = 0
+    if (p.act === 'attack' && p.atk && canCancel(p.atk) && (p.dodgeBuffer > 0 || p.atkBuffer > 0)) {
+      if (p.atkBuffer > 0 && p.atkWant === 'light' && p.atk.kind === 'light') chain = p.atk.chain + 1
+      p.atk = null; p.act = 'free'; p.actTick = 0; p.actTicks = 0; p.invuln = false
+    }
+
+    // ---- starts
+    if (p.act === 'free') {
+      const here = interactPress ? L.musters.find((m) => Math.hypot(m.x - p.pos.x, m.z - p.pos.z) <= T.muster.radius) : undefined
+      const weapon = currentWeapon(p)
+      if (here) { // [MUS-2]
+        unlock('rest')
+        refresh(T, L, s)
+        p.act = 'rest'; p.actTick = 0; p.actTicks = ticksOf(T.muster.restSec, hz)
+        p.vel.x = 0; p.vel.z = 0; p.sprinting = false; p.dodgeBuffer = 0
+        if (!s.lit.includes(here.id)) s.lit.push(here.id)
+        s.respawn = { muster: here.id, x: here.x, z: here.z, yaw: here.yaw }
+        s.stats.rests++
+        events.push({ type: 'rest', muster: here.id })
+      } else if (itemPress) { // [STIM-1]
+        if (p.stims <= 0) events.push({ type: 'refused', what: 'item', reason: 'empty' })
+        else if (p.hp >= p.hpMax) events.push({ type: 'refused', what: 'item', reason: 'full' })
+        else { p.act = 'item'; p.actTick = 0; p.actTicks = ticksOf(T.stim.useSec, hz); p.sprinting = false }
+      } else if (parryPress && p.shield) { // [PARRY-1]
+        if (p.stamina <= 0) events.push({ type: 'refused', what: 'parry', reason: 'stamina' })
+        else {
+          p.act = 'parry'; p.actTick = 0
+          p.actTicks = Math.round(T.parry.startSec * hz) + parryWindow(T, hz, p) + ticksOf(T.parry.recoverSec, hz)
+          p.stamina -= T.parry.cost; spent = true
+          p.sprinting = false; p.vel.x = 0; p.vel.z = 0
+        }
+      } else if (p.atkBuffer > 0 && p.atkWant && weapon) {
+        const want = p.atkWant
+        p.atkBuffer = 0; p.atkWant = null
+        // [CRIT-1] a light attack on a foe who is open, or whose back is turned, is a critical
+        const openTo = want === 'light' ? live().filter((e) => {
+          if (Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) - e.radius > T.crit.reach || !facing(p, e.pos, T.crit.frontDeg)) return false
+          const open = e.stun !== null && (e.stun.kind === 'parried' || e.stun.kind === 'guardBreak' || e.stun.kind === 'floored')
+          const behind = e.kind !== 'dummy' && e.act !== 'attack' && !facing(e, p.pos, 180 - T.crit.backArcDeg)
+          return open || behind
+        }) : []
+        const victim = openTo.find((e) => e.id === p.lock?.id) ?? openTo[0] ?? null
+        if (victim) {
+          p.yaw = yawOf(victim.pos.x - p.pos.x, victim.pos.z - p.pos.z)
+          const m = moveDef(weapon.critMove)
+          startAttack(T, hz, p, weapon.critMove, 'crit', p.lock?.id === victim.id ? p.lock.zone : null, 0, victim.id, events)
+          stun(hz, victim, 'held', m.windupSec + m.activeSec + 0.1, events) // it cannot turn away from the blow
+          p.sprinting = false; spent = true
+        } else if (p.stamina <= 0) { s.stats.refused++; events.push({ type: 'refused', what: 'attack', reason: 'stamina' }) } // [ATK-2]
+        else {
+          const counter = want === 'heavy' && p.blockTick >= 0 && s.tick - p.blockTick <= ticksOf(T.guard.counterWindowSec, hz) // [GUARD-5]
+          const link = chain < weapon.light.length ? chain : 0
+          const moveId = counter ? weapon.counter : want === 'heavy' ? weapon.heavy : weapon.light[link]
+          if (target) p.yaw = yawOf(target.pos.x - p.pos.x, target.pos.z - p.pos.z)
+          else if (mag > 0) p.yaw = yawOf(dir.x, dir.z)
+          startAttack(T, hz, p, moveId, counter ? 'counter' : want, target ? p.lock!.zone : null, want === 'light' ? link : 0, null, events)
+          if (counter) p.blockTick = -1
+          p.sprinting = false; spent = true
+        }
+      } else if (swapPress && p.weapons.length > 1) { // [SWAP-1]
+        p.weapon = (p.weapon + 1) % p.weapons.length
+        events.push({ type: 'swap', weapon: p.weapons[p.weapon] })
+      } else if (p.dodgeBuffer > 0) {
+        p.dodgeBuffer = 0
+        if (tier === 3) { s.stats.refused++; events.push({ type: 'dodgeRefused', reason: 'load' }) } // [LOAD-2]
+        else if (p.stamina <= 0) { s.stats.refused++; events.push({ type: 'dodgeRefused', reason: 'stamina' }) } // [STA-3, DOD-6]
+        else if (mag > 0) { // [DOD-2]
+          p.act = 'roll'; p.actTick = 0; p.actTicks = ticksOf(T.load.rollSec[tier], hz)
+          p.actDir = { x: dir.x, z: dir.z }; p.actDist = T.load.rollDist[tier]
+          p.yaw = yawOf(dir.x, dir.z); p.sprinting = false
+          p.stamina -= T.dodge.rollCost; spent = true
+          s.stats.rolls++
+          events.push({ type: 'roll', dir: { x: dir.x, z: dir.z } })
+        } else { // [DOD-4]
+          const back = fwdOf(p.yaw)
+          p.act = 'backstep'; p.actTick = 0; p.actTicks = ticksOf(T.dodge.backstepSec, hz)
+          p.actDir = { x: -back.x, z: -back.z }; p.actDist = T.dodge.backstepDist
+          p.sprinting = false
+          p.stamina -= T.dodge.backstepCost; spent = true
+          s.stats.backsteps++
+          events.push({ type: 'backstep' })
+        }
+      }
+    } else if (p.act !== 'attack' && p.dodgeBuffer > 0) p.dodgeBuffer-- // [IN-3] the request waits for the move under way to end
+    else if (p.act === 'attack' && p.dodgeBuffer > 0 && p.atk && !canCancel(p.atk)) p.dodgeBuffer--
+    p.guarding = input.guard && p.act === 'free' && p.shield !== null // [GUARD-1]
+
+    // ---- the tick's motion
+    const bodies = live()
+    target = p.lock ? s.targets.find((t) => t.id === p.lock!.id) ?? null : null
+    if (p.act === 'rest') { // [MUS-3]
+      p.vel.x = 0; p.vel.z = 0; p.sprinting = false; p.invuln = false
+      if (++p.actTick >= p.actTicks) { p.act = 'free'; p.actTick = 0; p.actTicks = 0; events.push({ type: 'rested', muster: s.respawn.muster ?? '' }) }
+    } else if (p.act === 'roll' || p.act === 'backstep') { // [DOD-5] committed: the stick is ignored
+      const start = Math.round(T.dodge.iframeStartSec * hz)
+      const iframeSec = (p.act === 'roll' ? T.load.rollIframeSec[Math.min(tier, 2)] : T.dodge.backstepIframeSec) * (p.plates.legs ? 1 : T.exposed.legsIframe) // [EXP-5]
+      const iframes = Math.round(iframeSec * hz)
+      p.invuln = p.actTick >= start && p.actTick < start + iframes // [DOD-3]
+      const u0 = p.actTick / p.actTicks, u1 = (p.actTick + 1) / p.actTicks
+      const travel = p.actDist * (2 * u1 - u1 * u1 - (2 * u0 - u0 * u0)) // fastest first, easing to rest
+      p.pos.x += p.actDir.x * travel
+      p.pos.z += p.actDir.z * travel
+      collide(L, p.pos, p.radius, bodies)
+      if (++p.actTick >= p.actTicks) { p.act = 'free'; p.actTick = 0; p.actTicks = 0; p.invuln = false }
+    } else if (p.act === 'attack' && p.atk) {
+      p.vel.x = 0; p.vel.z = 0; p.sprinting = false
+      const victim = p.atk.victim ? s.targets.find((t) => t.id === p.atk!.victim) ?? null : null
+      const aim = victim ? victim.pos : target ? target.pos : mag > 0 ? { x: p.pos.x + dir.x, z: p.pos.z + dir.z } : null
+      tickAttack(ctx, L, p, { aim, turnRate: T.attack.turnRate, hold: input.heavy, foes: bodies, bodies })
+    } else if (p.act === 'parry') { // [PARRY-2]
+      p.vel.x = 0; p.vel.z = 0
+      p.actTick++
+      if (p.actTick === Math.round(T.parry.startSec * hz) + parryWindow(T, hz, p)) events.push({ type: 'parryMiss', who: 'player' })
+      if (p.actTick >= p.actTicks) { p.act = 'free'; p.actTick = 0; p.actTicks = 0 }
+    } else if (p.act === 'stun') {
+      p.vel.x = 0; p.vel.z = 0; p.sprinting = false
+    } else {
+      p.invuln = false
+      if (p.act === 'item') { // [STIM-2]
+        p.actTick++
+        if (p.actTick === Math.round(T.stim.healAtSec * hz)) {
+          const healed = Math.min(T.stim.heal, p.hpMax - p.hp)
+          p.hp += healed; p.stims--
+          events.push({ type: 'stim', healed, left: p.stims })
+        }
+        if (p.actTick >= p.actTicks) { p.act = 'free'; p.actTick = 0; p.actTicks = 0 }
+      }
+      const slow = p.guarding || p.act === 'item' // [GUARD-1, STIM-3]
+      const sprint = !slow && input.dodge && p.dodgeHeld >= holdTicks && mag > 0 && p.stamina > 0 && !p.winded && tier < 3 // [MOV-5, LOAD-2]
+      p.sprinting = sprint
+      if (sprint) {
+        p.stamina -= T.stamina.sprintPerSec * dt
+        spent = true
+        s.stats.sprintTicks++
+        if (p.stamina <= 0) { p.stamina = 0; p.winded = true; events.push({ type: 'winded' }) } // [STA-4]
+      }
+      const locked = !!p.lock && !!target
+      const walk = mag < T.move.walkStick
+      let speed = mag === 0 ? 0 : sprint ? T.move.sprintSpeed * (p.plates.legs ? 1 : T.exposed.legsSpeed) : walk ? T.move.walkSpeed : locked ? T.move.lockSpeed : T.move.runSpeed // [MOV-2, MOV-6, EXP-5]
+      if (slow) speed = Math.min(speed, T.guard.moveSpeed)
+      const wantX = dir.x * speed, wantZ = dir.z * speed
+      const dvx = wantX - p.vel.x, dvz = wantZ - p.vel.z
+      const dv = Math.hypot(dvx, dvz)
+      const maxDv = (mag === 0 ? T.move.decel : T.move.accel) * dt // [MOV-3]
+      if (dv <= maxDv) { p.vel.x = wantX; p.vel.z = wantZ } else { p.vel.x += (dvx / dv) * maxDv; p.vel.z += (dvz / dv) * maxDv }
+      const turn = T.move.turnRate * dt
+      if (locked && !sprint) p.yaw = turnToward(p.yaw, yawOf(target!.pos.x - p.pos.x, target!.pos.z - p.pos.z), turn) // [MOV-6]
+      else if (mag > 0) p.yaw = turnToward(p.yaw, yawOf(dir.x, dir.z), turn) // [MOV-4]
+      p.pos.x += p.vel.x * dt
+      p.pos.z += p.vel.z * dt
+      collide(L, p.pos, p.radius, bodies)
+      p.vel.x = (p.pos.x - from.x) * hz // what the walls left of it
+      p.vel.z = (p.pos.z - from.z) * hz
+    }
   }
   s.stats.distance += Math.hypot(p.pos.x - from.x, p.pos.z - from.z)
 
-  // ---- stamina recovery [STA-1, STA-2]
-  if (spent) p.staminaWait = ticksOf(T.stamina.regenDelaySec, hz)
-  else if (p.staminaWait > 0) p.staminaWait--
-  else if (p.stamina < T.stamina.max) p.stamina = Math.min(T.stamina.max, p.stamina + T.stamina.regenPerSec * T.load.regenScale[tier] * dt)
+  // ---- enemies [AI-1..]
+  for (const e of s.targets) tickEnemy(ctx, L, e, p)
 
-  p.held = { dodge: input.dodge, lock: input.lock, interact: input.interact, zone: zoneNow, step: input.zoneStep !== 0 }
+  // ---- what this tick's blows did
+  for (const ev of events) {
+    if (ev.type === 'swing' && ev.who === 'player') s.stats.swings++
+    else if (ev.type === 'parry' && ev.who === 'player') s.stats.parries++
+    else if (ev.type === 'stim') s.stats.stims++
+    else if (ev.type === 'shear') { if (ev.who === 'player') s.stats.platesLost++; else s.stats.sheared++ }
+    else if (ev.type === 'hit') {
+      if (ev.to === 'player') { if (ev.blocked) s.stats.blocks++; else s.stats.hitsTaken++ }
+      else { if (!ev.blocked) s.stats.hits++; if (ev.crit) s.stats.crits++; const t = s.targets.find((x) => x.id === ev.to); if (t) t.ai.quiet = 0 }
+    }
+  }
+  for (const e of s.targets) {
+    if (e.dead || e.hp > 0) continue
+    if (e.kind === 'dummy') { e.hp = e.hpMax; continue } // [DUMMY-1] it cannot be killed
+    e.dead = true; e.act = 'dead'; e.atk = null; e.stun = null; e.guarding = false; e.invuln = false
+    s.stats.felled++
+    events.push({ type: 'felled', who: e.id }) // [DEATH-4]
+    if (p.lock?.id === e.id) unlock('dead')
+  }
+  if (!p.dead && p.hp <= 0) { // [DEATH-1]
+    p.hp = 0; p.dead = true; p.act = 'dead'; p.actTick = 0; p.actTicks = ticksOf(T.death.fadeSec, hz)
+    p.atk = null; p.stun = null; p.guarding = false; p.invuln = false; p.sprinting = false; p.vel.x = 0; p.vel.z = 0
+    unlock('dead')
+    s.stats.deaths++
+    events.push({ type: 'death' })
+  }
+
+  // ---- recovery [STA-1, STA-2, POISE-3]
+  if (!p.dead) {
+    if (spent) p.staminaWait = ticksOf(T.stamina.regenDelaySec, hz)
+    else if (p.staminaWait > 0) p.staminaWait--
+    else if (p.stamina < p.staminaMax) p.stamina = Math.min(p.staminaMax, p.stamina + T.stamina.regenPerSec * T.load.regenScale[tier] * (p.guarding ? T.guard.regenScale : 1) * dt)
+    const max = poiseMax(T, p, T.poise.base)
+    if (p.poiseWait > 0) { if (--p.poiseWait === 0) p.poise = max }
+    p.poise = Math.min(p.poise, max)
+  }
+
+  p.held = { dodge: input.dodge, lock: input.lock, interact: input.interact, zone: zoneNow, step: input.zoneStep !== 0, light: input.light, heavy: input.heavy, parry: input.parry, item: input.item, swap: input.swap }
   return events
 }
+
+// re-exported for the pilot and the tests
+export { attackCost }

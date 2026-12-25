@@ -1,0 +1,55 @@
+{
+ "$comment": "Enemy kinds. ai null = it never acts. Spec section 24.",
+ "player": {
+  "kit": "lineWarden"
+ },
+ "kinds": {
+  "dummy": {
+   "name": "Drill dummy",
+   "kit": "dummy",
+   "hp": 1000,
+   "stamina": 0,
+   "staminaRegen": 0,
+   "poise": 100000,
+   "stance": 0,
+   "speed": 0,
+   "turnRate": 0,
+   "ai": null
+  },
+  "warden": {
+   "name": "Stood-down Warden",
+   "kit": "warden",
+   "hp": 240,
+   "stamina": 90,
+   "staminaRegen": 30,
+   "poise": 20,
+   "stance": 60,
+   "speed": 2.4,
+   "turnRate": 5,
+   "ai": {
+    "aggroRange": 9,
+    "leashRange": 14,
+    "keepRange": 1.9,
+    "thinkSec": 0.35,
+    "restSec": 0.5,
+    "strafeSpeed": 1.0,
+    "guardChance": 0.65,
+    "blockReact": 0.65,
+    "guardMinStamina": 25,
+    "chainChance": 0.75,
+    "lungeMin": 3.0,
+    "lungeMax": 5.5,
+    "punishHeal": 0.8,
+    "wCombo": 5,
+    "wHeavy": 2,
+    "wLunge": 3,
+    "combo": [
+     "wSwing1",
+     "wSwing2"
+    ],
+    "heavy": "wOverhead",
+    "lunge": "wLunge"
+   }
+  }
+ }
+}
