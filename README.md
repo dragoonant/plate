@@ -4,18 +4,18 @@ An original third-person 3D souls-like for the browser, by **evilgouki**. A stoo
 
 **Play:** https://dragoonant.github.io/plate/
 
-Milestone 1 is a drill corridor: walk, sprint, roll, backstep, lock on to a drill dummy, pick a zone, rest at a duty station, save and Continue. There is no combat yet.
+Plays on a phone by touch, with a controller, or with keyboard and mouse. Milestone 1 is a drill corridor: walk, sprint, roll, backstep, lock on to a drill dummy, pick a zone, rest at a duty station, save and Continue. There is no combat yet.
 
-| | Controller | Keyboard and mouse |
-|---|---|---|
-| Move | Left stick | W A S D |
-| Camera | Right stick | Mouse (click the view), or arrows |
-| Roll, backstep | B tap | Space tap |
-| Sprint | B hold | Space hold |
-| Lock on, let go | R3 | Q or middle mouse |
-| Zone, when locked | Flick right stick, D-pad up/down | Arrows, wheel or Tab |
-| Rest at a station | X | E |
-| Pause | Menu | Esc or P |
+| | Touch | Controller | Keyboard and mouse |
+|---|---|---|---|
+| Move | Left thumb, drag | Left stick | W A S D |
+| Camera | Right thumb, drag | Right stick | Mouse (click the view), or arrows |
+| Roll, backstep | Tap ROLL | B tap | Space tap |
+| Sprint | Hold ROLL | B hold | Space hold |
+| Lock on, let go | LOCK | R3 | Q or middle mouse |
+| Zone, when locked | Swipe on the right | Flick right stick, D-pad up/down | Arrows, wheel or Tab |
+| Rest at a station | Tap the REST tag | X | E |
+| Pause | II button | Menu | Esc or P |
 
 ## Develop
 `npm install`, then `npm run dev`. Gates: `npm run typecheck`, `npm test`, `npm run validate:data`, `npm run sim -- --games 200`, `npm run e2e`, `npm run build`.

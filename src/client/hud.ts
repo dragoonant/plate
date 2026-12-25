@@ -3,13 +3,14 @@
 import type { Hud } from '../engine/query.ts'
 import type { ZoneId } from '../engine/types.ts'
 
-const HINTS: Record<'pad' | 'keys', [string, string][]> = {
+const HINTS: Record<'pad' | 'keys' | 'touch', [string, string][]> = {
+  touch: [], // the controls are on the screen and labelled
   pad: [['L stick', 'Move'], ['B tap', 'Roll, backstep'], ['B hold', 'Sprint'], ['R3', 'Lock on, let go'], ['R stick', 'Zone, when locked'], ['X', 'Rest at a station']],
   keys: [['W A S D', 'Move'], ['Space tap', 'Roll, backstep'], ['Space hold', 'Sprint'], ['Q', 'Lock on, let go'], ['Arrows', 'Zone, when locked'], ['E', 'Rest at a station']],
 }
 
 export interface HudView {
-  update(h: Hud, leadRight: boolean, device: 'pad' | 'keys'): void
+  update(h: Hud, leadRight: boolean, device: 'pad' | 'keys' | 'touch'): void
   /** a stamped slip that stays for `sec` seconds of HUD time */
   slip(text: string, ok: boolean, sec?: number): void
   tick(dt: number): void
@@ -59,7 +60,7 @@ export function createHud(root: HTMLElement): HudView {
 
       prompt.hidden = !h.prompt
       if (h.prompt) {
-        text(pKey, device === 'pad' ? 'X' : 'E')
+        text(pKey, device === 'pad' ? 'X' : device === 'touch' ? 'TAP' : 'E')
         text(pText, `${h.prompt.lit ? 'Rest again' : 'Rest'} · ${h.prompt.name}`)
       }
 

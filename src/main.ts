@@ -14,6 +14,7 @@ import type { FigureView } from './client/figure.ts'
 import { OrbitCamera } from './client/camera.ts'
 import { MenuControls, PlayControls, endFrame, getPad, lastDevice } from './client/input.ts'
 import { createHud } from './client/hud.ts'
+import { initTouch, resetTouch, touch } from './client/touch.ts'
 import { ago, clearSave, readSave, storageError, writeSave } from './client/save.ts'
 
 // fonts first: the scenery paints its signs with the stencil face, and no screen is drawn in a fallback (rule 26)
@@ -80,6 +81,7 @@ function show(next: Screen, nextModal: Modal = null): void {
   sel = 0
   paintSel()
   menu.latch()
+  resetTouch()
   if (screen !== 'play' || modal) { if (document.pointerLockElement) document.exitPointerLock() }
 }
 
@@ -95,8 +97,7 @@ function refreshTitle(): void {
     const s = save.save.summary
     cont.querySelector<HTMLElement>('[data-sub]')!.textContent = `${s.muster ?? 'Not yet rested'} · ${s.place} · saved ${ago(Date.now() - save.save.savedAt)}`
   }
-  const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false
-  layers.title.querySelector<HTMLElement>('[data-device-note]')!.textContent = coarse && !getPad() ? 'This build needs a controller or a keyboard and mouse. Touch controls come later.' : ''
+  layers.title.querySelector<HTMLElement>('[data-device-note]')!.textContent = lastDevice === 'touch' ? 'Touch controls are on. A controller or a keyboard works too.' : getPad() ? 'Controller found.' : ''
   paintSel()
 }
 
@@ -165,7 +166,8 @@ document.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]')
   if (b) handleAction(b.dataset.action!)
 })
-canvas.addEventListener('click', () => { if (screen === 'play' && !modal && !document.pointerLockElement) canvas.requestPointerLock?.() })
+canvas.addEventListener('click', () => { if (screen === 'play' && !modal && lastDevice !== 'touch' && !document.pointerLockElement) canvas.requestPointerLock?.() })
+initTouch(canvas, $('#touch'), $('#prompt'), () => screen === 'play' && !modal, () => !!state.player.lock)
 let hadPointer = false
 document.addEventListener('pointerlockchange', () => {
   // Esc ends mouse capture before the page hears the key, so losing the capture in play is the pause request
@@ -264,6 +266,8 @@ function loop(now: number): void {
   const dt = Math.min(0.1, (now - last) / 1000)
   last = now
   menuTick(dt)
+  if (touch.pause) { touch.pause = false; if (screen === 'play' && !modal) show('pause') }
+  document.body.classList.toggle('touch', lastDevice === 'touch') // [TOUCH-1]
   let ticks = 0
   const live = screen === 'play' && !modal
   if (live && !frozen) {

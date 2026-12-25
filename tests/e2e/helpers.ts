@@ -24,10 +24,10 @@ export async function boot(page: Page, search = '?seed=7'): Promise<void> {
 }
 
 /** From the title into play, answering the "replace the save" question if it comes up. */
-export async function newDuty(page: Page): Promise<void> {
+export async function newDuty(page: Page, how: 'click' | 'tap' = 'click'): Promise<void> {
   await page.evaluate(() => window.__plate.freeze(true)) // tests step the game themselves
-  await page.getByRole('button', { name: 'NEW DUTY' }).click()
-  if ((await page.evaluate(() => window.__plate.modal())) === 'confirm') await page.getByRole('button', { name: 'YES' }).click()
+  await page.getByRole('button', { name: 'NEW DUTY' })[how]()
+  if ((await page.evaluate(() => window.__plate.modal())) === 'confirm') await page.getByRole('button', { name: 'YES' })[how]()
   await expect.poll(() => page.evaluate(() => window.__plate.screen())).toBe('play')
 }
 
@@ -53,7 +53,7 @@ export async function layoutProblems(page: Page): Promise<string[]> {
       const r = el.getBoundingClientRect()
       if (r.left < -0.5 || r.top < -0.5 || r.right > vw + 0.5 || r.bottom > vh + 0.5) out.push(`${name(el)} leaves the window (${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)})`)
       const h = el as HTMLElement
-      if (getComputedStyle(el).display !== 'inline' && (h.scrollWidth > h.clientWidth + 1 || (h.scrollHeight > h.clientHeight + 1 && getComputedStyle(el).overflowY !== 'visible')) && !h.matches('.sheet, .board-col, table')) out.push(`${name(el)} has cut-off content (${h.scrollWidth}x${h.scrollHeight} in ${h.clientWidth}x${h.clientHeight})`)
+      if (getComputedStyle(el).display !== 'inline' && (h.scrollWidth > h.clientWidth + 1 || (h.scrollHeight > h.clientHeight + 1 && getComputedStyle(el).overflowY !== 'visible')) && !h.matches('.sheet, .board-col, table, #stick, #touch')) out.push(`${name(el)} has cut-off content (${h.scrollWidth}x${h.scrollHeight} in ${h.clientWidth}x${h.clientHeight})`)
     }
     // a panel's own content stays inside it
     for (const box of [...document.querySelectorAll('#ui .sheet, #ui .board-col, #ui .card, #ui .tag')].filter(shown)) {

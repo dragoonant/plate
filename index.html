@@ -22,6 +22,7 @@
             <i data-zone="legs">LEGS</i>
           </div>
           <div class="card-foot">ZONE <b data-zone-label></b></div>
+          <div class="swipe-note">Swipe right side to pick</div>
         </div>
         <div id="slip" class="slip" hidden></div>
         <div id="prompt" class="tag" data-hud hidden><kbd data-key></kbd><span data-text></span></div>
@@ -34,6 +35,12 @@
           <dl data-hints></dl>
         </div>
         <div id="reticle" hidden><b></b></div>
+        <div id="touch">
+          <div id="stick" data-hud><b></b></div>
+          <button type="button" data-touch="lock" data-hud><span>LOCK</span></button>
+          <button type="button" data-touch="dodge" data-hud><span>ROLL</span><small>hold: sprint</small></button>
+          <button type="button" data-touch="pause" data-hud aria-label="Pause"><span>II</span></button>
+        </div>
       </div>
 
       <section id="title" class="layer board" hidden>
@@ -69,20 +76,20 @@
         <div class="sheet wide">
           <div class="kicker">FORM 2 · CONTROLS</div>
           <table class="binds">
-            <thead><tr><th>Action</th><th>Controller</th><th>Keyboard and mouse</th></tr></thead>
+            <thead><tr><th>Action</th><th class="t">Touch</th><th>Controller</th><th>Keyboard and mouse</th></tr></thead>
             <tbody>
-              <tr><td>Move</td><td>Left stick</td><td>W A S D</td></tr>
-              <tr><td>Camera</td><td>Right stick</td><td>Mouse (click to capture)</td></tr>
-              <tr><td>Roll</td><td>Tap B with the stick</td><td>Tap Space while moving</td></tr>
-              <tr><td>Backstep</td><td>Tap B, stick at rest</td><td>Tap Space, standing</td></tr>
-              <tr><td>Sprint</td><td>Hold B</td><td>Hold Space</td></tr>
-              <tr><td>Lock on / off</td><td>Click right stick</td><td>Q or middle button</td></tr>
-              <tr><td>Pick a zone</td><td>Flick right stick</td><td>Arrow keys or wheel</td></tr>
-              <tr><td>Rest</td><td>X at a duty station</td><td>E at a duty station</td></tr>
-              <tr><td>Pause</td><td>Menu</td><td>Esc or P</td></tr>
+              <tr><td>Move</td><td class="t">Left thumb: drag anywhere</td><td>Left stick</td><td>W A S D</td></tr>
+              <tr><td>Camera</td><td class="t">Right thumb: drag</td><td>Right stick</td><td>Mouse (click to capture)</td></tr>
+              <tr><td>Roll</td><td class="t">Tap ROLL while moving</td><td>Tap B with the stick</td><td>Tap Space while moving</td></tr>
+              <tr><td>Backstep</td><td class="t">Tap ROLL, standing</td><td>Tap B, stick at rest</td><td>Tap Space, standing</td></tr>
+              <tr><td>Sprint</td><td class="t">Hold ROLL</td><td>Hold B</td><td>Hold Space</td></tr>
+              <tr><td>Lock on / off</td><td class="t">Tap LOCK</td><td>Click right stick</td><td>Q or middle button</td></tr>
+              <tr><td>Pick a zone</td><td class="t">Locked on, swipe on the right</td><td>Flick right stick</td><td>Arrow keys or wheel</td></tr>
+              <tr><td>Rest</td><td class="t">Tap the REST tag</td><td>X at a duty station</td><td>E at a duty station</td></tr>
+              <tr><td>Pause</td><td class="t">II, top right</td><td>Menu</td><td>Esc or P</td></tr>
             </tbody>
           </table>
-          <p class="note">Locked on, flick toward the part you want: up for the head, down for the legs, left or right for an arm. Flick back for the torso, or past the edge to let go of the zone.</p>
+          <p class="note">Locked on, flick or swipe toward the part you want: up for the head, down for the legs, left or right for an arm. Flick back for the torso, or past the edge to let go of the zone.</p>
           <nav class="menu"><button data-action="close"><span>BACK</span></button></nav>
         </div>
       </section>

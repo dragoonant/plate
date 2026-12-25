@@ -17,7 +17,7 @@ Working title; the folder name is a codename. Keep this short; rewrite, do not a
 | D8 | GPU runs | Approved when a milestone needs them: announced first, one job at a time, studios stopped afterwards | owner, 2026-12-24 | batch 1 |
 | D9 | Stack | Vite, TypeScript strict, plain three.js, Vitest, Playwright; pure fixed-step engine at 60 Hz | default | KB `recipe.md` section 11; project-vanguard |
 | D10 | Save key | `plate-save`; autosave at each Muster Point rest | default | KB rule 22 (real-time games save at checkpoints) |
-| D11 | Input | Gamepad is the reference; keyboard with mouse-look alongside | default | `docs/GAME-DESIGN.md` section 16 |
+| D11 | Input | Touch, gamepad, and keyboard with mouse-look, all three in every playable build; every new action ships with its touch control and touch test | owner, 2026-12-24: "No mobile controls = failure. You need to implement them." | `docs/GAME-DESIGN.md` section 16 |
 | D12 | Concept art and audio | Flux Studio and Audio Studio on the owner's PC | default, follows D5 | KB `local-ai-studios.md` |
 
 ## 2. Open questions (each with a default; never blocks work)
@@ -25,7 +25,7 @@ Working title; the folder name is a codename. Keep this short; rewrite, do not a
 |---|---|---|---|---|
 | Q1 | Presentation concept (rule 21) | "Duty-station terminal" (`docs/presentation-concept.md`) | not yet; ask with the art audition | |
 | Q2 | Figure style (rule 7) | Realistic adult proportions, about 7.5 head-heights, set in `docs/figures.md` before the first generation run | not yet | |
-| Q3 | Touch controls on phones | Not in the first playable; decide after M2 | not yet | |
+| Q3 | Touch controls on phones | Closed: never a question. Built in M1 (spec TOUCH-1..6); see D11 | owner, 2026-12-24 | "No mobile controls = failure." |
 | Q4 | Final title | Keep the codename until the slice is playable | not yet | |
 | Q5 | Travel between Muster Points from the start | Yes | not yet | |
 | Q6 | Zone lock costs attack speed | Small cost *(tune)* | not yet | |

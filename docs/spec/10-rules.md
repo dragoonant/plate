@@ -95,8 +95,17 @@ Conventions: metres, seconds, radians. The ground is the x-z plane. A yaw of 0 f
 - **UI-3** Every screen and panel fits the window with nothing cut off, overlapping or scrolling sideways, at 1920x1080, 1280x720, 1024x768, 844x390 and 390x844.
 - **UI-4** A long press or a triple click never selects interface text.
 - **UI-5** The stylesheet uses none of the sibling games' typefaces or palette colours.
-- **UI-6** Control hints follow the device used last: pad or keyboard and mouse.
+- **UI-6** Control hints follow the device used last: pad, keyboard and mouse, or touch (where the controls themselves are on the screen and labelled).
 - **HOOK-1** `window.__plate` gives tests `advance(seconds)` (steps the simulation and draws once), `freeze`, `autopilot`, `drive`, `state`, `hud`, `screen` and `camera`.
+
+## 12a. Touch (TOUCH, client)
+Every action in the build works on a phone by touch alone, in the same build that adds the action (owner, 2026-12-24: "No mobile controls = failure").
+- **TOUCH-1** Touch controls show whenever touch is the device used last; a phone or tablet starts on them. No screen sends the player for a controller or a keyboard. The made-up mouse events a browser sends after a touch do not switch the device.
+- **TOUCH-2** A finger landing on the left half of the view plants an analogue stick there: tilt is the distance from where it landed, full at 56 CSS px, and feeds `moveX` and `moveY`. Lifting the finger centres it.
+- **TOUCH-3** A finger dragging on the right half turns the camera (CAM-1). Locked on, the same drag is a zone flick instead (ZONE-3): one flick per swipe of 28 CSS px or more, and the camera stays on the target.
+- **TOUCH-4** On-screen buttons: ROLL is the dodge button (tap to roll or backstep, hold to sprint: DOD-1, MOV-4); LOCK is the lock button; the rest prompt is tapped to rest; a pause button opens the pause screen; every menu button is tapped.
+- **TOUCH-5** Fingers are independent: the stick, the camera drag and a button work at the same time.
+- **TOUCH-6** Every touch control is at least 48 CSS px, inside the window, on top at its own centre and overlapping no HUD card, in portrait and landscape. With touch on, the health card and the target card move to the top, away from the thumbs, and the hint card is hidden.
 
 ## 13. Invariants (INV) - checked by `sim` after every step
 - **INV-1** Every number in the state is finite; `tick` rises by 1 per step.
@@ -118,6 +127,7 @@ Conventions: metres, seconds, radians. The ground is the x-z plane. A yaw of 0 f
 - RULING: ZONE-4 | The lead arm is always the target's right arm | Left-handed enemies are not in the slice | provisional
 - RULING: LOCK-1 | One target cannot be switched in M1 | The corridor has one dummy; switching between targets is specified with the first enemies in M2 | provisional
 - RULING: SAV-2 | A new game saves at once | KB rule 22 wants Continue from the first playable minute, before the first rest | provisional
+- RULING: TOUCH-3 | Zones are picked by a swipe, not by tapping the cells of the target card | The cells are smaller than 48 px and sit at the top of the screen, away from the thumbs; a swipe mirrors the right-stick flick | provisional
 - RULING: IN-1 | Jump, guard, attacks and items are not inputs yet | M1 is movement, lock and rest only (PLAN M1) | provisional
 - RULING: Q6 | Zone lock's attack-speed cost is not modelled | There are no attacks until M2 | open
 

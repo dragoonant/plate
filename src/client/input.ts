@@ -2,6 +2,7 @@
 // Input of held values [IN-1]; the engine finds the edges. A per-frame "taps" set keeps a key tap shorter than a frame
 // from being lost, and is cleared only after a tick has read it (KB recipe 11).
 import type { Input } from '../engine/types.ts'
+import { touch } from './touch.ts'
 
 // Xbox layout under the browser's standard gamepad mapping.
 export const BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9, LS: 10, RS: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 } as const
@@ -16,9 +17,14 @@ let mouseDX = 0, mouseDY = 0
 /** wheel notches waiting to become zone steps: each is one tick of step, then one tick of nothing */
 const wheel: number[] = []
 let wheelGap = false
+let flickGap = false
 
-/** Which input the player used last [UI-6]. */
-export let lastDevice: 'pad' | 'keys' = 'keys'
+export type Device = 'pad' | 'keys' | 'touch'
+/** Which input the player used last [UI-6]. A phone or tablet starts on touch [TOUCH-1]. */
+export let lastDevice: Device = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 'touch' : 'keys'
+let lastTouchAt = -Infinity
+/** a browser follows a touch with made-up mouse events; they are not the mouse */
+const fromTouch = () => performance.now() - lastTouchAt < 1000
 let lastPadIndex = -1
 
 const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
@@ -33,8 +39,13 @@ if (typeof window !== 'undefined') {
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
   window.addEventListener('blur', () => keys.clear())
+  // the pointer's own type decides the device: a real mouse says "mouse", a finger says "touch"
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') { lastDevice = 'touch'; lastTouchAt = performance.now() }
+    else if (e.pointerType === 'mouse' && !fromTouch()) lastDevice = 'keys'
+  }, true)
   window.addEventListener('mousedown', (e) => {
-    lastDevice = 'keys'
+    if (fromTouch()) return
     keys.add('Mouse' + e.button)
     taps.add('Mouse' + e.button)
     if (e.button === 1) e.preventDefault() // Windows autoscroll
@@ -42,7 +53,6 @@ if (typeof window !== 'undefined') {
   window.addEventListener('mouseup', (e) => keys.delete('Mouse' + e.button))
   window.addEventListener('mousemove', (e) => {
     if (!document.pointerLockElement) return
-    lastDevice = 'keys'
     mouseDX += e.movementX
     mouseDY += e.movementY
   })
@@ -84,7 +94,11 @@ export class PlayControls {
       if (down('ArrowDown')) pitch -= 1.6 * dt
       yaw -= mouseDX * this.mouseSens
       pitch -= mouseDY * this.mouseSens
+      yaw += touch.lookYaw
+      pitch += touch.lookPitch
     }
+    touch.lookYaw = 0
+    touch.lookPitch = 0
     mouseDX = 0
     mouseDY = 0
     return { yaw, pitch }
@@ -109,6 +123,11 @@ export class PlayControls {
       if (pressed(p, BTN.DOWN)) zs = 1
       if (pressed(p, BTN.UP)) zs = -1
     }
+    mx += touch.moveX
+    my += touch.moveY
+    raw.dodge ||= touch.dodge
+    raw.lock ||= touch.lock
+    raw.interact ||= touch.interact
     if (down('KeyA')) mx -= 1
     if (down('KeyD')) mx += 1
     if (down('KeyW')) my += 1
@@ -123,6 +142,11 @@ export class PlayControls {
       else if (down('ArrowLeft')) zx = -1
     }
     if (down('Tab')) zs = down('ShiftLeft') || down('ShiftRight') ? -1 : 1
+    if (!locked) touch.flicks.length = 0
+    if (zx === 0 && zy === 0 && zs === 0) { // one swipe is one flick: a tick of it, then a tick of rest
+      if (flickGap) flickGap = false
+      else if (touch.flicks.length) { const f = touch.flicks.shift()!; zx = f.x; zy = f.y; flickGap = true }
+    }
     if (zs === 0) { // one wheel notch is one step: a tick of it, then a tick of rest so the engine sees an edge
       if (wheelGap) wheelGap = false
       else if (wheel.length) { zs = wheel.shift()!; wheelGap = true }
