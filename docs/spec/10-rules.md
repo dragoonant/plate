@@ -111,7 +111,7 @@ Every action in the build works on a phone by touch alone, in the same build tha
 - **TOUCH-3** A finger dragging on the right half turns the camera (CAM-1). Locked on, the same drag is a zone flick instead (ZONE-3): one flick per swipe of 28 CSS px or more, and the camera stays on the target.
 - **TOUCH-4** On-screen buttons: ROLL is the dodge button (tap to roll or backstep, hold to sprint: DOD-1, MOV-4); LOCK is the lock button; the rest prompt is tapped to rest; a pause button opens the pause screen; every menu button is tapped.
 - **TOUCH-5** Fingers are independent: the stick, the camera drag and a button work at the same time.
-- **TOUCH-7** Every fighting action has its own button under the right thumb: HIT (light attack, or the critical when one is on offer), HEAVY (hold to charge), GUARD (held), PARRY, STIM (with the count left) and SWAP. A whole duel can be fought by touch alone.
+- **TOUCH-7** Every fighting action has its own button under the right thumb: HIT (light attack, or the critical when one is on offer), HEAVY (hold to charge), GUARD (held), PARRY, STIM (with the count left) and SWAP. A whole duel can be fought by touch alone. A tap that begins and ends between two frames still counts as one press.
 - **TOUCH-8** The context prompt is tapped for every context action (CTX-1); a small button under the canister button switches stim and weld; NEXT moves the lock (LOCK-9). The Muster Point sheet is worked by tapping.
 - **TOUCH-6** Every touch control is at least 48 CSS px, inside the window, on top at its own centre and overlapping no HUD card, in portrait and landscape. With touch on, the health card and the target card move to the top, away from the thumbs, and the hint card is hidden.
 

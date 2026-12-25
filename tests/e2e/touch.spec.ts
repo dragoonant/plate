@@ -22,6 +22,13 @@ const centre = async (page: Page, sel: string) => { const b = (await page.locato
 const adv = (page: Page, sec: number) => page.evaluate((s) => window.__plate.advance(s), sec)
 const st = (page: Page) => page.evaluate(() => window.__plate.state())
 
+/** Tap an on-screen button so fast that no frame falls between the finger landing and lifting. */
+async function flick(page: Page, sel: string, id = 8): Promise<void> {
+  const c = await centre(page, sel)
+  await finger(page, 'pointerdown', id, c.x, c.y)
+  await finger(page, 'pointerup', id, c.x, c.y, sel)
+}
+
 /** Press an on-screen button with a finger for `sec` of game time. */
 async function hold(page: Page, sel: string, sec: number, id = 9): Promise<void> {
   const c = await centre(page, sel)
@@ -215,3 +222,26 @@ for (const [w, h] of [[390, 844], [844, 390], [360, 640], [1024, 768]] as const)
     await page.context().close()
   })
 }
+
+test('TOUCH-7 a tap that begins and ends between two frames still swings, rolls and swaps', async ({ browser }) => {
+  const page = await phone(browser, 390, 844)
+  await startDuty(page)
+  await flick(page, '[data-touch="light"]')
+  await adv(page, 0.1)
+  expect((await st(page)).stats.swings, 'one quick HIT is one swing').toBe(1)
+  await adv(page, 1.5)
+  await flick(page, '[data-touch="dodge"]')
+  await adv(page, 1 / 60) // one frame sees it down; the roll fires when the next sees it lifted
+  await adv(page, 0.2)
+  const s = await st(page)
+  expect(s.stats.rolls + s.stats.backsteps, 'one quick ROLL is one dodge').toBe(1)
+  await adv(page, 1.5)
+  const before = (await st(page)).player.weapon
+  await flick(page, '[data-touch="swap"]')
+  await adv(page, 0.2)
+  expect((await st(page)).player.weapon).not.toBe(before)
+  // and nothing stays held afterwards
+  await adv(page, 2)
+  expect((await st(page)).stats.swings).toBe(1)
+  await page.context().close()
+})

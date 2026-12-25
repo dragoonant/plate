@@ -2,7 +2,7 @@
 // Input of held values [IN-1]; the engine finds the edges. A per-frame "taps" set keeps a key tap shorter than a frame
 // from being lost, and is cleared only after a tick has read it (KB recipe 11).
 import type { Input } from '../engine/types.ts'
-import { touch } from './touch.ts'
+import { touch, touchEndFrame } from './touch.ts'
 
 // Xbox layout under the browser's standard gamepad mapping.
 export const BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9, LS: 10, RS: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 } as const
@@ -61,7 +61,7 @@ if (typeof window !== 'undefined') {
 }
 
 /** Called at the end of a drawn frame in which at least one tick ran, or on a menu screen. */
-export function endFrame(): void { taps.clear() }
+export function endFrame(): void { taps.clear(); touchEndFrame() }
 
 export function getPad(): Gamepad | null {
   const pads = typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []

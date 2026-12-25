@@ -30,7 +30,7 @@ M3 to M6 were built in one unattended overnight session on 2026-12-25 under the 
 ## Gates (run before every commit)
 `npm run typecheck`, `npm test` (152 tests, includes spec-id coverage), `npm run validate:data`, `npm run sim -- --games 200` (duel band: felled 60% or more, without dying 85% or less), `npm run slice -- --games 40` (early-fights band: second Muster Point lit 90% or more, 50% or more without dying; no invariant failures), `npm run e2e` (browser tests: game, combat, slice, tools, layout at 5 sizes, touch-only play in portrait and landscape, touch layout at 4 sizes, screenshots), `npm run build`. There is no fuzz script in this repo: the sims check the invariants and JSON round trips as they run.
 
-Last run, 2026-12-25: typecheck clean; 152 unit tests pass; data valid (149 tuning keys); duel sim in band; slice sim in band; all 67 browser tests pass (61 in the full run, the other 6 after a test fix and a longer time limit, rerun on their own); build green.
+Last run, 2026-12-25: typecheck clean; 152 unit tests pass; data valid (149 tuning keys); duel sim in band; slice sim in band; all 68 browser tests pass (61 in the full run; 6 more after a test fix and a longer time limit, rerun on their own; the 15 touch tests again after the quick-tap fix, with one new test); build green.
 
 ## For the owner to judge (flagged, not hidden)
 | What | Why it is flagged | Where to look |

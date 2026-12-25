@@ -13,7 +13,7 @@ Built in one unattended overnight session on 2026-12-25 for the owner (evilgouki
 - Typecheck, 152 unit tests named by rule id, data validation, build.
 - Duel sim, 200 games: Warden felled 200, 170 without dying, 0 invariant failures.
 - Slice sim, 40 games: second Muster Point lit 40 (28 without dying); boss beaten 15; 0 invariant failures.
-- 67 browser tests: every screen at five sizes, touch layout at four, touch-only play in portrait and landscape, the tools pages, sound starting on the first tap.
+- 68 browser tests: every screen at five sizes, touch layout at four, touch-only play in portrait and landscape, the tools pages, sound starting on the first tap.
 
 ## Not checked
 - No person has played M3 to M6, on any device.
@@ -25,3 +25,4 @@ Built in one unattended overnight session on 2026-12-25 for the owner (evilgouki
 - Eleven layout faults at small or touch sizes (boss bar, prompts over buttons, the target card over the canister buttons, the title's save line).
 - The blade model was held by its tip.
 - An enemy's drawn kit could differ from its real one in the gallery.
+- A touch tap that began and ended between two frames was lost. Found on the live site with real taps after the first deploy; fixed and deployed again the same night.

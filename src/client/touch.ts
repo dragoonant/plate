@@ -46,7 +46,18 @@ function drawStick(active: boolean, nx = 0, ny = 0): void {
 }
 
 /** Let go of everything: called when play stops (pause, a form, the title). */
+const fresh = new Set<() => void>() // buttons pressed since the last tick
+const late = new Set<() => void>() // of those, the ones already let go
+
+/** Called once a tick has read the input: presses are no longer new, and short taps are let go. */
+export function touchEndFrame(): void {
+  for (const r of late) r()
+  late.clear()
+  fresh.clear()
+}
+
 export function resetTouch(): void {
+  fresh.clear(); late.clear()
   stickId = lookId = null
   touch.moveX = touch.moveY = 0
   touch.dodge = touch.lock = touch.interact = touch.light = touch.heavy = touch.guard = touch.parry = touch.item = touch.swap = touch.itemNext = touch.nextTarget = false
@@ -108,6 +119,7 @@ export function initTouch(view: HTMLElement, root: HTMLElement, prompt: HTMLElem
 
   const hold = (el: HTMLElement, set: (on: boolean) => void) => {
     let id: number | null = null
+    const release = () => set(false)
     el.addEventListener('pointerdown', (e) => {
       if (!live()) return
       e.preventDefault()
@@ -115,10 +127,13 @@ export function initTouch(view: HTMLElement, root: HTMLElement, prompt: HTMLElem
       id = e.pointerId
       try { el.setPointerCapture(e.pointerId) } catch { /* synthetic */ }
       el.classList.add('held')
+      late.delete(release)
+      fresh.add(release)
       set(true)
     })
     // on the window: a button that hides while held (the rest prompt) must still let go
-    const off = (e: PointerEvent) => { if (e.pointerId !== id) return; id = null; el.classList.remove('held'); set(false) }
+    // a tap that starts and ends between two frames stays down until a tick has seen it [TOUCH-7]
+    const off = (e: PointerEvent) => { if (e.pointerId !== id) return; id = null; el.classList.remove('held'); if (fresh.has(release)) late.add(release); else set(false) }
     window.addEventListener('pointerup', off, true)
     window.addEventListener('pointercancel', off, true)
   }
