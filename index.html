@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="description" content="Plate (working title): an original third-person souls-like by evilgouki." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='4' width='22' height='24' fill='%238d9499'/%3E%3Crect x='5' y='13' width='22' height='5' fill='%23f2a23a'/%3E%3C/svg%3E" />
+    <title>Plate</title>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="ui">
+      <div id="hud" hidden>
+        <div id="place" class="stencil" data-hud></div>
+        <div id="target" class="card" data-hud hidden>
+          <div class="card-head"><span data-name></span><span class="num" data-dist></span></div>
+          <div class="zones" data-zones>
+            <i data-zone="head">HEAD</i>
+            <i data-zone="left"></i>
+            <i data-zone="torso">TORSO</i>
+            <i data-zone="right"></i>
+            <i data-zone="legs">LEGS</i>
+          </div>
+          <div class="card-foot">ZONE <b data-zone-label></b></div>
+        </div>
+        <div id="slip" class="slip" hidden></div>
+        <div id="prompt" class="tag" data-hud hidden><kbd data-key></kbd><span data-text></span></div>
+        <div id="card" class="card" data-hud>
+          <div class="row"><label>HEALTH</label><div class="bar"><div class="fill hp" data-hp-fill></div></div><span class="num" data-hp></span></div>
+          <div class="row"><label>STAMINA</label><div class="bar"><div class="fill st" data-st-fill></div></div><span class="num" data-st></span></div>
+          <div class="card-foot"><span data-load></span><span data-act></span></div>
+        </div>
+        <div id="hints" class="card" data-hud>
+          <dl data-hints></dl>
+        </div>
+        <div id="reticle" hidden><b></b></div>
+      </div>
+
+      <section id="title" class="layer board" hidden>
+        <div class="board-col">
+          <div class="kicker">HALCYON BLOCK · WARDEN DUTY ROSTER</div>
+          <h1>PLATE</h1>
+          <p class="brief">Stood down nine years ago and never told why. Sub-basement B-03: one corridor, one duty station, one drill dummy. Walk it, run it, roll it.</p>
+          <nav class="menu">
+            <button data-action="continue" hidden><span>CONTINUE</span><span class="sub" data-sub></span></button>
+            <button data-action="new"><span>NEW DUTY</span><span class="sub">Sub-basement B-03 · drill corridor</span></button>
+            <button data-action="controls"><span>CONTROLS</span><span class="sub">Controller or keyboard and mouse</span></button>
+            <button data-action="discard" hidden><span>DISCARD SAVE</span><span class="sub">Strike the saved duty from the roster</span></button>
+          </nav>
+          <p class="note" data-save-note></p>
+          <p class="note" data-device-note></p>
+          <p class="credit">An original game by evilgouki · working title · milestone 1</p>
+        </div>
+      </section>
+
+      <section id="pause" class="layer form" hidden>
+        <div class="sheet">
+          <div class="kicker">FORM 7 · DUTY HELD</div>
+          <h2>PAUSED</h2>
+          <nav class="menu">
+            <button data-action="resume"><span>RESUME</span></button>
+            <button data-action="controls"><span>CONTROLS</span></button>
+            <button data-action="quit"><span>QUIT TO THE ROSTER</span><span class="sub">You return to your last rest</span></button>
+          </nav>
+        </div>
+      </section>
+
+      <section id="controls" class="layer form top" hidden>
+        <div class="sheet wide">
+          <div class="kicker">FORM 2 · CONTROLS</div>
+          <table class="binds">
+            <thead><tr><th>Action</th><th>Controller</th><th>Keyboard and mouse</th></tr></thead>
+            <tbody>
+              <tr><td>Move</td><td>Left stick</td><td>W A S D</td></tr>
+              <tr><td>Camera</td><td>Right stick</td><td>Mouse (click to capture)</td></tr>
+              <tr><td>Roll</td><td>Tap B with the stick</td><td>Tap Space while moving</td></tr>
+              <tr><td>Backstep</td><td>Tap B, stick at rest</td><td>Tap Space, standing</td></tr>
+              <tr><td>Sprint</td><td>Hold B</td><td>Hold Space</td></tr>
+              <tr><td>Lock on / off</td><td>Click right stick</td><td>Q or middle button</td></tr>
+              <tr><td>Pick a zone</td><td>Flick right stick</td><td>Arrow keys or wheel</td></tr>
+              <tr><td>Rest</td><td>X at a duty station</td><td>E at a duty station</td></tr>
+              <tr><td>Pause</td><td>Menu</td><td>Esc or P</td></tr>
+            </tbody>
+          </table>
+          <p class="note">Locked on, flick toward the part you want: up for the head, down for the legs, left or right for an arm. Flick back for the torso, or past the edge to let go of the zone.</p>
+          <nav class="menu"><button data-action="close"><span>BACK</span></button></nav>
+        </div>
+      </section>
+
+      <section id="confirm" class="layer form top" hidden>
+        <div class="sheet">
+          <div class="kicker">FORM 9 · CONFIRM</div>
+          <p class="brief" data-text></p>
+          <nav class="menu row">
+            <button data-action="yes"><span>YES</span></button>
+            <button data-action="no"><span>NO</span></button>
+          </nav>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "$comment": "Every rules number. Groups and keys are named in docs/spec/10-rules.md; npm run validate:data checks both ways.",
+  "sim": { "hz": 60, "courseSec": 90 },
+  "player": { "radius": 0.4, "hpMax": 100 },
+  "move": { "deadzone": 0.12, "walkStick": 0.55, "walkSpeed": 1.6, "runSpeed": 4.2, "sprintSpeed": 6.4, "lockSpeed": 3.6, "accel": 30, "decel": 36, "turnRate": 12 },
+  "sprint": { "holdSec": 0.25 },
+  "stamina": { "max": 100, "regenDelaySec": 0.8, "regenPerSec": 45, "sprintPerSec": 11 },
+  "load": { "default": 0.5, "lightBelow": 0.3, "heavyFrom": 0.7, "overFrom": 1.0, "rollDist": [4.6, 4.0, 3.0], "rollSec": [0.6, 0.7, 0.95], "rollIframeSec": [0.3, 0.22, 0.18], "regenScale": [1.1, 1.0, 0.8, 0.5] },
+  "dodge": { "rollCost": 18, "backstepCost": 10, "bufferSec": 0.3, "iframeStartSec": 0.03, "backstepDist": 2.2, "backstepSec": 0.45, "backstepIframeSec": 0.13 },
+  "lock": { "range": 15, "breakRange": 20, "coneDeg": 55, "distWeight": 2, "losGraceSec": 1.0, "eyeHeight": 1.5 },
+  "dummy": { "radius": 0.45, "headY": 1.62, "torsoY": 1.2, "armY": 1.25, "armX": 0.42, "legsY": 0.5 },
+  "muster": { "radius": 1.8, "restSec": 1.6 },
+  "camera": { "distance": 3.4, "minDistance": 0.5, "hideBelow": 0.9, "pivotHeight": 1.5, "shoulder": 0.5, "pitchMin": -0.6, "pitchMax": 0.5 }
+}

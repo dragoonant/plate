@@ -44,8 +44,8 @@ Spec only the slice each milestone builds (rule 6). Every milestone ends in some
 
 | # | Milestone | Done when | Status | Date |
 |---|---|---|---|---|
-| M0 | Scaffold and deploy | `npm run build` green; Pages serves a page | | |
-| M1 | Camera, controller and a test corridor | Walk, sprint, roll, lock-on and zone lock on a stand-in figure against a training dummy; pad and keyboard; save and Continue; layout checks | | |
+| M0 | Scaffold and deploy | `npm run build` green; Pages serves a page| done | 2026-12-24 |
+| M1 | Camera, controller and a test corridor | Walk, sprint, roll, lock-on and zone lock on a stand-in figure against a training dummy; pad and keyboard; save and Continue; layout checks| done | 2026-12-24 |
 | M2 | Rules core and one duel | Spec with rule ids for stamina, poise, guard, plates and hit resolution; rule-id tests; duel sim; one Warden enemy that fights back; plates crack and shear with stand-in visuals | | |
 | M3 | Rigged enforcer | Figure style set; player model from rigid parts; baton, maul and blade movesets keyed; `?gallery` | | |
 | M4 | Slice roster and level | Six enemy kinds, a cut of the Night Shift district with two Muster Points, two shortcuts, one hidden area; salvage and field-fit | | |

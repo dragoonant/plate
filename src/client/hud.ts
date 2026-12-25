@@ -1,0 +1,89 @@
+// The duty-card HUD [UI-2, UI-6]. It shows what query.hud says and does no rules maths. Text nodes are only touched
+// when their value changes.
+import type { Hud } from '../engine/query.ts'
+import type { ZoneId } from '../engine/types.ts'
+
+const HINTS: Record<'pad' | 'keys', [string, string][]> = {
+  pad: [['L stick', 'Move'], ['B tap', 'Roll, backstep'], ['B hold', 'Sprint'], ['R3', 'Lock on, let go'], ['R stick', 'Zone, when locked'], ['X', 'Rest at a station']],
+  keys: [['W A S D', 'Move'], ['Space tap', 'Roll, backstep'], ['Space hold', 'Sprint'], ['Q', 'Lock on, let go'], ['Arrows', 'Zone, when locked'], ['E', 'Rest at a station']],
+}
+
+export interface HudView {
+  update(h: Hud, leadRight: boolean, device: 'pad' | 'keys'): void
+  /** a stamped slip that stays for `sec` seconds of HUD time */
+  slip(text: string, ok: boolean, sec?: number): void
+  tick(dt: number): void
+  /** screen position of the reticle in CSS pixels, or null to hide it */
+  reticle(at: { x: number; y: number } | null, zoned: boolean): void
+  show(on: boolean): void
+}
+
+export function createHud(root: HTMLElement): HudView {
+  const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!
+  const place = q('#place'), target = q('#target'), prompt = q('#prompt'), slipEl = q('#slip'), reticle = q('#reticle')
+  const hpFill = q('[data-hp-fill]'), stFill = q('[data-st-fill]'), hp = q('[data-hp]'), st = q('[data-st]'), load = q('[data-load]'), act = q('[data-act]')
+  const tName = q('[data-name]'), tDist = q('[data-dist]'), tZone = q('[data-zone-label]')
+  const cells = { head: q('[data-zone="head"]'), torso: q('[data-zone="torso"]'), legs: q('[data-zone="legs"]'), left: q('[data-zone="left"]'), right: q('[data-zone="right"]') }
+  const pKey = q('[data-key]'), pText = q('[data-text]'), hints = q('[data-hints]')
+  const last = new Map<HTMLElement, string>()
+  const text = (el: HTMLElement, v: string) => { if (last.get(el) !== v) { last.set(el, v); el.textContent = v } }
+  let hintsFor = ''
+  let slipLeft = 0
+
+  return {
+    show(on) { root.hidden = !on },
+    update(h, leadRight, device) {
+      text(place, h.place)
+      text(hp, `${h.hp} / ${h.hpMax}`)
+      text(st, `${h.stamina} / ${h.staminaMax}`)
+      hpFill.style.transform = `scaleX(${h.hpMax > 0 ? h.hp / h.hpMax : 0})`
+      stFill.style.transform = `scaleX(${h.staminaMax > 0 ? h.stamina / h.staminaMax : 0})`
+      stFill.classList.toggle('spent', h.spent)
+      text(load, h.loadLabel)
+      text(act, h.resting ? 'Resting' : h.act === 'roll' ? 'Roll' : h.act === 'backstep' ? 'Backstep' : h.spent ? 'Winded' : h.sprinting ? 'Sprint' : h.lock ? 'Locked on' : 'Ready')
+
+      target.hidden = !h.lock
+      if (h.lock) {
+        text(tName, h.lock.name)
+        text(tDist, `${h.lock.dist.toFixed(1)} m`)
+        text(tZone, h.lock.zoneLabel)
+        const leftZone: ZoneId = leadRight ? 'offArm' : 'leadArm', rightZone: ZoneId = leadRight ? 'leadArm' : 'offArm'
+        text(cells.left, leadRight ? 'OFF' : 'LEAD')
+        text(cells.right, leadRight ? 'LEAD' : 'OFF')
+        cells.head.classList.toggle('on', h.lock.zone === 'head')
+        cells.torso.classList.toggle('on', h.lock.zone === 'torso')
+        cells.legs.classList.toggle('on', h.lock.zone === 'legs')
+        cells.left.classList.toggle('on', h.lock.zone === leftZone)
+        cells.right.classList.toggle('on', h.lock.zone === rightZone)
+      }
+
+      prompt.hidden = !h.prompt
+      if (h.prompt) {
+        text(pKey, device === 'pad' ? 'X' : 'E')
+        text(pText, `${h.prompt.lit ? 'Rest again' : 'Rest'} · ${h.prompt.name}`)
+      }
+
+      if (hintsFor !== device) {
+        hintsFor = device
+        hints.replaceChildren(...HINTS[device].flatMap(([k, v]) => { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; return [dt, dd] }))
+      }
+    },
+    slip(message, ok, sec = 1.8) {
+      slipEl.textContent = message
+      slipEl.classList.toggle('ok', ok)
+      slipEl.hidden = false
+      slipEl.style.animation = 'none'
+      void slipEl.offsetWidth // restart the stamp
+      slipEl.style.animation = ''
+      slipLeft = sec
+    },
+    tick(dt) {
+      if (slipLeft > 0 && (slipLeft -= dt) <= 0) slipEl.hidden = true
+    },
+    reticle(at, zoned) {
+      reticle.hidden = !at
+      if (at) reticle.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`
+      reticle.classList.toggle('zone', zoned)
+    },
+  }
+}
