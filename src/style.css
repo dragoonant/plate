@@ -124,7 +124,7 @@ h2 { margin: 0; font-size: calc(var(--u) * 3.2); line-height: 1; }
 @media (max-height: 520px) {
   .board-col { width: min(calc(var(--u) * 62), 100%); gap: calc(var(--u) * 0.4); }
   h1 { font-size: clamp(34px, 13vmin, 64px); }
-  .board .menu { display: grid; grid-template-columns: 1fr 1fr; }
+  .board .menu { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .menu button { min-height: calc(var(--u) * 3); padding-top: calc(var(--u) * 0.3); padding-bottom: calc(var(--u) * 0.3); }
   .sheet { padding: var(--u) calc(var(--u) * 1.4); gap: calc(var(--u) * 0.45); }
   .tag { bottom: calc(var(--u) * 10.5); }
@@ -209,4 +209,102 @@ body.touch #prompt.held { background: var(--sodium); }
   #touch [data-touch='item'] { right: calc(97px + env(safe-area-inset-right, 0px)); bottom: calc(164px + env(safe-area-inset-bottom, 0px)); width: 50px; height: 50px; }
   #touch [data-touch='guard'] { right: calc(162px + env(safe-area-inset-right, 0px)); bottom: calc(46px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; }
   #touch [data-touch='parry'] { right: calc(164px + env(safe-area-inset-right, 0px)); bottom: calc(110px + env(safe-area-inset-bottom, 0px)); width: 52px; height: 52px; }
+}
+
+/* ---- M4/M5: the tally row, the boss strip, two more touch buttons and the Muster Point sheet [UI-9, MENU-1, TOUCH-8] */
+#boss { left: 50%; bottom: calc(var(--u) * 1.6); transform: translateX(-50%); width: min(calc(var(--u) * 34), calc(100vw - var(--u) * 58)); display: grid; grid-template-columns: auto 1fr; align-items: center; gap: calc(var(--u) * 0.8); padding: calc(var(--u) * 0.5) calc(var(--u) * 1.1) calc(var(--u) * 0.5) calc(var(--u) * 1.6); }
+#boss .card-head { display: contents; font-family: var(--stencil); letter-spacing: 0.08em; text-transform: uppercase; font-size: calc(var(--u) * 1.05); white-space: nowrap; }
+#boss .card-head .num { order: 3; font-family: var(--type); font-size: calc(var(--u) * 0.95); }
+#boss { grid-template-columns: auto 1fr auto; }
+#boss .bar { height: calc(var(--u) * 1); min-width: calc(var(--u) * 6); }
+body.touch #boss { left: calc(var(--u) * 1.6); right: auto; top: calc(var(--u) * 1.0); bottom: auto; transform: none; width: calc(100vw - var(--u) * 3.2 - 64px); padding-top: calc(var(--u) * 0.3); padding-bottom: calc(var(--u) * 0.3); }
+body.touch.bossfight #place { display: none; }
+@media (max-width: 1100px) { body:not(.touch) #boss { bottom: auto; top: calc(var(--u) * 1.0); left: auto; right: calc(var(--u) * 1.6); transform: none; width: min(calc(var(--u) * 30), 44vw); } body:not(.touch).bossfight #target { top: calc(var(--u) * 5.2); } }
+#touch [data-touch='itemNext'] { right: calc(262px + env(safe-area-inset-right, 0px)); bottom: calc(122px + env(safe-area-inset-bottom, 0px)); width: 50px; height: 50px; border-radius: 50%; font-size: 10px; }
+#touch [data-touch='nextTarget'] { right: calc(262px + env(safe-area-inset-right, 0px)); bottom: calc(62px + env(safe-area-inset-bottom, 0px)); width: 50px; height: 50px; border-radius: 50%; font-size: 10px; }
+@media (max-width: 620px) {
+  #touch [data-touch='itemNext'] { right: calc(117px + env(safe-area-inset-right, 0px)); bottom: calc(240px + env(safe-area-inset-bottom, 0px)); }
+  #touch [data-touch='nextTarget'] { right: calc(31px + env(safe-area-inset-right, 0px)); bottom: calc(240px + env(safe-area-inset-bottom, 0px)); }
+  body.touch #prompt { bottom: calc(304px + env(safe-area-inset-bottom, 0px)); }
+  body.touch #target { top: calc(var(--u) * 18.2); }
+}
+@media (max-width: 380px) {
+  #touch [data-touch='itemNext'] { right: calc(97px + env(safe-area-inset-right, 0px)); bottom: calc(224px + env(safe-area-inset-bottom, 0px)); }
+  #touch [data-touch='nextTarget'] { right: calc(21px + env(safe-area-inset-right, 0px)); bottom: calc(226px + env(safe-area-inset-bottom, 0px)); }
+  body.touch #prompt { bottom: calc(288px + env(safe-area-inset-bottom, 0px)); }
+}
+#muster .sheet { max-height: 100%; min-height: 0; }
+.m-stores { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 0.3) calc(var(--u) * 1.6); font-weight: 700; font-size: calc(var(--u) * 1.1); }
+.menu.tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * 0.4); margin: 0; }
+.menu.tabs button { min-height: calc(var(--u) * 3); padding: calc(var(--u) * 0.3) calc(var(--u) * 0.5); align-items: center; }
+.menu.tabs button::before { display: none; }
+.menu.tabs button > span:first-child { font-size: calc(var(--u) * 1.05); }
+.sheet .menu.tabs button.on { background: var(--ink); color: var(--paper); }
+.m-body { flex: 1 1 auto; min-height: calc(var(--u) * 8); overflow-y: auto; overscroll-behavior: contain; }
+.m-body .menu { margin: 0; gap: calc(var(--u) * 0.4); }
+.m-body .menu button { min-height: calc(var(--u) * 3.2); padding-top: calc(var(--u) * 0.35); padding-bottom: calc(var(--u) * 0.35); flex: none; }
+.m-body .menu button > span:first-child { font-size: calc(var(--u) * 1.2); white-space: normal; }
+.m-body .menu button .sub { white-space: normal; }
+.m-body .menu button.off { opacity: 0.55; }
+.m-head { font-family: var(--stencil); letter-spacing: 0.12em; font-size: calc(var(--u) * 0.95); color: var(--oxide); margin-top: calc(var(--u) * 0.3); }
+.m-line { margin: 0; font-size: calc(var(--u) * 1.05); }
+@media (max-width: 620px) { .menu.tabs { grid-template-columns: repeat(3, 1fr); } }
+@media (max-height: 520px) { #muster h2 { font-size: calc(var(--u) * 2); } #muster .kicker { display: none; } .m-body .menu { display: grid; grid-template-columns: 1fr 1fr; } .m-body .m-head, .m-body .m-line { grid-column: 1 / -1; } }
+
+/* ---- M5 fixes: the longer controls table on short windows, and the prompt above the taller status card */
+@media (max-height: 520px) {
+  .binds thead { display: none; }
+  .binds, .binds tbody { display: block; }
+  .binds tbody { display: grid; grid-template-columns: 1fr 1fr; column-gap: calc(var(--u) * 1.8); }
+  .binds tr { display: grid; grid-template-columns: 1fr 1fr 1.25fr; border-top: 1px dashed var(--paper-edge); }
+  .binds td { display: block; border-top: 0; padding-top: calc(var(--u) * 0.08); padding-bottom: calc(var(--u) * 0.08); }
+  .binds td:first-child { white-space: normal; }
+  body.touch .binds tr { grid-template-columns: 1fr 1.7fr; }
+  body.touch .binds .t { display: block; }
+  #controls .note { display: none; }
+  #controls .binds { font-size: calc(var(--u) * 0.94); }
+  #controls .sheet { gap: calc(var(--u) * 0.3); padding-top: calc(var(--u) * 0.7); padding-bottom: calc(var(--u) * 0.7); }
+}
+@media (max-width: 620px) { .tag { bottom: calc(var(--u) * 15); } }
+
+/* ---- the tuning panel [TUNE-1]: a plain tool, only in the page with ?tune */
+.tune-tab { position: absolute; left: 0; top: 38%; z-index: 40; pointer-events: auto; min-width: 44px; min-height: 44px; padding: 0 calc(var(--u) * 0.6); font: 700 calc(var(--u) * 1) var(--type); color: var(--ink); background: var(--sodium); border: 0; cursor: pointer; }
+.tune-panel { position: absolute; left: 0; top: 0; bottom: 0; z-index: 41; pointer-events: auto; width: min(340px, 100vw); box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--enamel); color: var(--ink); font: 400 13px var(--type); }
+.tune-panel[hidden], .tune-tab[hidden] { display: none; }
+.tune-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tune-head input { flex: 1 1 120px; min-width: 0; min-height: 36px; box-sizing: border-box; font: inherit; padding: 0 6px; }
+.tune-head button { min-height: 44px; min-width: 44px; padding: 0 8px; font: 700 12px var(--type); background: var(--ink); color: var(--enamel); border: 0; cursor: pointer; }
+.tune-count { flex: 1 1 100%; color: var(--concrete-dark); }
+.tune-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.tune-group { margin-top: 8px; font-weight: 700; text-transform: uppercase; border-bottom: 1px dashed var(--paper-edge); }
+.tune-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.tune-row[hidden] { display: none; }
+.tune-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tune-row input { width: 92px; flex: 0 0 auto; min-height: 32px; box-sizing: border-box; font: inherit; padding: 0 4px; }
+.tune-row.changed span { color: var(--oxide); font-weight: 700; }
+.tune-out { width: 100%; box-sizing: border-box; font: 400 11px var(--type); resize: none; }
+
+/* ---- M5 layout fixes found by the slice layout tests */
+/* a short touch window: the prompt sits above the left button cluster, the slip above it */
+@media (max-height: 520px) {
+  body.touch #prompt { bottom: calc(180px + env(safe-area-inset-bottom, 0px)); }
+  body.touch .slip { top: 27%; }
+}
+/* touch: the boss bar runs across the top, so the target card drops below it */
+@media (min-width: 621px) { body.touch.bossfight #target { top: calc(var(--u) * 4.2); } }
+/* a narrow window with keys or a pad: the boss bar takes its own line under the place name */
+@media (max-width: 620px) {
+  body:not(.touch) #boss { left: calc(var(--u) * 1.6); right: calc(var(--u) * 1.6); width: auto; top: calc(var(--u) * 4.6); }
+  body:not(.touch).bossfight #target { top: calc(var(--u) * 8); }
+}
+/* a small phone held upright: the target card, the slip and the prompt share the strip above the buttons */
+@media (max-width: 620px) and (max-height: 700px) {
+  body.touch #target { top: calc(var(--u) * 16); }
+  body.touch .slip { top: auto; bottom: calc(338px + env(safe-area-inset-bottom, 0px)); font-size: calc(var(--u) * 1.25); padding-top: calc(var(--u) * 0.25); padding-bottom: calc(var(--u) * 0.25); }
+  body.touch #prompt { bottom: calc(282px + env(safe-area-inset-bottom, 0px)); }
+}
+/* a short, wide touch window: no room under the boss bar above the buttons, so the bar stops short of the target card */
+@media (max-height: 520px) and (min-width: 621px) {
+  body.touch.bossfight #target { top: calc(var(--u) * 1.4); }
+  body.touch #boss { width: calc(100vw - var(--u) * 3.2 - 64px - var(--u) * 20); }
 }

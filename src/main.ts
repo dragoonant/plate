@@ -5,26 +5,38 @@ import '@fontsource/courier-prime/latin-400.css'
 import '@fontsource/courier-prime/latin-700.css'
 import './style.css'
 import * as THREE from 'three'
-import { createGame, stepInPlace, query, resolveTuning, getLevel, defaultLevelId, createPilot, pilotInput, idleInput } from './engine/index.ts'
-import type { Enemy, GameEvent, GameState, Hud, Input, Pilot } from './engine/index.ts'
+import { createGame, stepInPlace, query, resolveTuning, getLevel, defaultLevelId, createPilot, pilotInput, idleInput, command, createSlicePilot, slicePilotInput, plateDef, enemyDef } from './engine/index.ts'
+import type { Command, Enemy, GameEvent, GameState, Hud, Input, Pilot, SlicePilot } from './engine/index.ts'
 import { ZONE_LABEL } from './engine/index.ts'
 import { fwdOf, rightOf } from './engine/geom.ts'
 import { createWorld } from './client/world.ts'
-import { createDummy, createEnforcer } from './client/figure.ts'
+import { createDummy, createEnforcer, createFigureFor } from './client/figure.ts'
+import { createMuster } from './client/muster.ts'
+import type { MusterTab } from './client/muster.ts'
 import type { Dummy, Figure, FigureView } from './client/figure.ts'
+import { loadParts, partMesh, partsReport } from './client/parts.ts'
 import { OrbitCamera } from './client/camera.ts'
 import { MenuControls, PlayControls, endFrame, getPad, lastDevice } from './client/input.ts'
 import { createHud } from './client/hud.ts'
 import { initTouch, resetTouch, touch } from './client/touch.ts'
 import { ago, clearSave, readSave, storageError, writeSave } from './client/save.ts'
+import { audioEngine } from './client/audio/engine.ts'
+import { createTunePanel, readTune } from './client/tune.ts'
+import { cuesFor, musicFor, stride } from './client/audio/cues.ts'
 
 // fonts first: the scenery paints its signs with the stencil face, and no screen is drawn in a fallback (rule 26)
 try { await Promise.all([document.fonts.load("16px 'Saira Stencil One'"), document.fonts.load("16px 'Courier Prime'"), document.fonts.load("700 16px 'Courier Prime'")]) } catch { /* the fallback faces still work */ }
 
 const params = new URLSearchParams(location.search)
+// the generated parts next: figures are built from them, and a part that fails to load leaves its stand-in (rule 26)
+await loadParts()
+if (params.has('gallery')) await (await import('./client/gallery.ts')).runGallery(document.querySelector<HTMLCanvasElement>('#view')!, params)
 const seedParam = Number(params.get('seed') ?? '1')
 const loadParam = params.has('load') ? Number(params.get('load')) : undefined
-const newSetup = () => ({ levelId: defaultLevelId(), seed: Number.isFinite(seedParam) ? seedParam : 1, ...(loadParam !== undefined && Number.isFinite(loadParam) ? { load: loadParam } : {}) })
+// [TUNE-1] with ?tune, a new duty starts with the numbers changed in the panel
+let tune: ReturnType<typeof createTunePanel> | null = null
+const tuneNow = () => (params.has('tune') ? (tune ? tune.changed() : readTune()) : {})
+const newSetup = () => { const t = tuneNow(); return { levelId: defaultLevelId(), seed: Number.isFinite(seedParam) ? seedParam : 1, ...(loadParam !== undefined && Number.isFinite(loadParam) ? { load: loadParam } : {}), ...(Object.keys(t).length ? { tuning: t } : {}) } }
 
 let state: GameState = createGame(newSetup())
 const T = resolveTuning(state.setup)
@@ -33,13 +45,25 @@ const DT = 1 / T.sim.hz
 
 const $ = <E extends HTMLElement>(sel: string) => document.querySelector<E>(sel)!
 const canvas = $<HTMLCanvasElement>('#view')
-const world = createWorld(canvas, L)
+const DROP_PART: Record<string, [string, number]> = { head: ['helm', 0.27], torso: ['cuirass', 0.56], leadArm: ['vambrace', 0.25], offArm: ['vambrace', 0.25], legs: ['greave', 0.36] }
+/** A plate lying flat, in the paint of the kit it came from; null while its model is missing. */
+function lyingPlate(plate: string): THREE.Mesh | null {
+  const def = plateDef(plate)
+  const [id, h] = DROP_PART[def.zone]
+  const m = partMesh(id, h, def.tint ? { tint: new THREE.Color(def.tint).getHex() } : {})
+  if (!m) return null
+  m.geometry.computeBoundingBox()
+  m.rotation.set(-Math.PI / 2, 0, 0, 'ZXY')
+  m.position.y = ((m.geometry.boundingBox?.max.z ?? 0.1) - (m.geometry.boundingBox?.min.z ?? 0)) / 2 + 0.005
+  return m
+}
+const world = createWorld(canvas, L, (what) => (what.startsWith('plate:') ? lyingPlate(what.slice(6)) : null))
 const figure = createEnforcer()
 world.scene.add(figure.root)
 // every target has a stand-in: a post for the dummy, an enforcer with an oxide stripe for a Warden
 interface Stand { dummy: Dummy | null; fig: Figure | null; x: number; z: number }
 const stands = new Map<string, Stand>(state.targets.map((t) => {
-  const st: Stand = { dummy: t.kind === 'dummy' ? createDummy(T.dummy) : null, fig: t.kind === 'dummy' ? null : createEnforcer('warden'), x: t.pos.x, z: t.pos.z }
+  const st: Stand = { dummy: t.kind === 'dummy' ? createDummy(T.dummy) : null, fig: t.kind === 'dummy' ? null : createFigureFor(query.look(t.kind)), x: t.pos.x, z: t.pos.z }
   const root = (st.dummy ?? st.fig)!.root
   root.position.set(t.pos.x, 0, t.pos.z)
   root.rotation.y = t.yaw
@@ -53,9 +77,9 @@ const dropMeshes = new Map<string, THREE.Mesh>()
 function syncDrops(): void {
   for (const d of state.drops) {
     if (dropMeshes.has(d.id)) continue
-    const m = new THREE.Mesh(dropGeo[d.zone], dropMat)
-    m.position.set(d.x, 0.05, d.z)
-    m.rotation.y = d.yaw
+    const lying = lyingPlate(d.plate)
+    const m = lying ?? new THREE.Mesh(dropGeo[d.zone], dropMat)
+    if (lying) { lying.rotation.z = d.yaw; lying.position.x = d.x; lying.position.z = d.z } else { m.position.set(d.x, 0.05, d.z); m.rotation.y = d.yaw }
     world.scene.add(m)
     dropMeshes.set(d.id, m)
   }
@@ -65,6 +89,7 @@ const cam = new OrbitCamera(T, L)
 const controls = new PlayControls()
 const menu = new MenuControls()
 const hud = createHud($('#hud'))
+const musterView = createMuster($('#muster'))
 
 // ---- rule 24: a long press or a triple click never selects interface text [UI-4]
 const editable = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)
@@ -72,15 +97,15 @@ document.addEventListener('selectstart', (e) => { if (!editable(e.target)) e.pre
 document.addEventListener('contextmenu', (e) => { if (!editable(e.target)) e.preventDefault() })
 
 // ---- screens [UI-1]
-type Screen = 'title' | 'play' | 'pause'
+type Screen = 'title' | 'play' | 'pause' | 'muster'
 type Modal = 'controls' | 'confirm' | null
 let screen: Screen = 'title'
 let modal: Modal = null
 let onYes: (() => void) | null = null
 let sel = 0
-const layers = { title: $('#title'), pause: $('#pause'), controls: $('#controls'), confirm: $('#confirm') }
+const layers = { title: $('#title'), pause: $('#pause'), muster: $('#muster'), controls: $('#controls'), confirm: $('#confirm') }
 
-const topLayer = (): HTMLElement | null => (modal ? layers[modal] : screen === 'title' ? layers.title : screen === 'pause' ? layers.pause : null)
+const topLayer = (): HTMLElement | null => (modal ? layers[modal] : screen === 'title' ? layers.title : screen === 'pause' ? layers.pause : screen === 'muster' ? layers.muster : null)
 const buttons = (): HTMLButtonElement[] => [...(topLayer()?.querySelectorAll<HTMLButtonElement>('button:not([hidden])') ?? [])]
 function paintSel(): void {
   document.querySelectorAll('button.sel').forEach((b) => b.classList.remove('sel'))
@@ -89,11 +114,39 @@ function paintSel(): void {
   sel = Math.max(0, Math.min(list.length - 1, sel))
   list[sel].classList.add('sel')
 }
+if (params.has('tune')) tune = createTunePanel($('#ui'), () => state)
+
+// ---- sound [AUD-1..AUD-5]
+audioEngine.install()
+let wonAt = -1, strideCarry = 0, lastFoot = { x: 0, z: 0 }, preloaded = false
+function paintSound(): void {
+  const el = document.querySelector<HTMLElement>('[data-sound]')
+  if (el) el.textContent = !audioEngine.anyEnabled() ? 'No sound in this build' : audioEngine.settings.master > 0 ? 'On' : 'Off'
+}
+paintSound()
+function soundFrame(dt: number): void {
+  if (!audioEngine.running()) return
+  if (!preloaded) { preloaded = true; audioEngine.preload() }
+  const c = world.camera.position
+  audioEngine.listen({ x: c.x, y: c.y, z: c.z }, rightOf(cam.yaw))
+  const p = state.player
+  const live = screen === 'play' && !modal
+  audioEngine.hold('ambience', screen === 'title' ? 0 : 1)
+  audioEngine.setMusic(musicFor({ screen, boss: state.boss, dead: p.dead, fighting: state.targets.some((t) => !t.dead && t.kind !== 'dummy' && t.ai.mode === 'fight'), sinceWon: wonAt < 0 ? -1 : sceneTime - wonAt }))
+  // footsteps by stride [AUD-3]
+  const moved = Math.hypot(p.pos.x - lastFoot.x, p.pos.z - lastFoot.z)
+  lastFoot = { x: p.pos.x, z: p.pos.z }
+  const st = stride(strideCarry, moved < 1 ? moved : 0, live && dt > 0 && !p.dead && p.act === 'free' && Math.hypot(p.vel.x, p.vel.z) > 0.6, p.sprinting)
+  strideCarry = st.carried
+  if (st.step) audioEngine.sfx('step', { rate: p.sprinting ? 1.08 : 1 })
+}
+
 function show(next: Screen, nextModal: Modal = null): void {
   screen = next
   modal = nextModal
   layers.title.hidden = screen !== 'title'
   layers.pause.hidden = screen !== 'pause'
+  layers.muster.hidden = screen !== 'muster'
   layers.controls.hidden = modal !== 'controls'
   layers.confirm.hidden = modal !== 'confirm'
   hud.show(screen !== 'title')
@@ -114,7 +167,7 @@ function refreshTitle(): void {
   note.textContent = storageError ?? (save && !save.ok ? `${save.reason} Discard it to clear the slot.` : '')
   if (save && save.ok) {
     const s = save.save.summary
-    cont.querySelector<HTMLElement>('[data-sub]')!.textContent = `${s.muster ?? 'Not yet rested'} · ${s.place} · saved ${ago(Date.now() - save.save.savedAt)}`
+    cont.querySelector<HTMLElement>('[data-sub]')!.textContent = `${s.muster ?? s.place} · saved ${ago(Date.now() - save.save.savedAt)}`
   }
   layers.title.querySelector<HTMLElement>('[data-device-note]')!.textContent = lastDevice === 'touch' ? 'Touch controls are on. A controller or a keyboard works too.' : getPad() ? 'Controller found.' : ''
   paintSel()
@@ -122,6 +175,7 @@ function refreshTitle(): void {
 
 // ---- a game under way
 let pilot: Pilot | null = null
+let slice: SlicePilot | null = null
 let scripted: Partial<Input> | null = null
 let frozen = false
 let acc = 0
@@ -130,9 +184,11 @@ let sceneTime = 0
 function begin(s: GameState): void {
   state = s
   pilot = pilot ? createPilot(state.setup.seed) : null
+  slice = slice ? createSlicePilot(state.setup.seed) : null
   acc = 0
   cam.reset(state.player.yaw)
   snapAll()
+  world.sync(query.scene(state), 0)
   for (const m of L.musters) world.setLit(m.id, state.lit.includes(m.id))
   controls.latch()
   show('play')
@@ -153,6 +209,7 @@ function toTitle(): void {
   state = createGame(newSetup()) // the title looks down the empty corridor
   cam.reset(0.5)
   snapAll()
+  world.sync(query.scene(state), 0)
   for (const m of L.musters) world.setLit(m.id, false)
   show('title')
   refreshTitle()
@@ -163,8 +220,35 @@ function confirmThen(textValue: string, yes: () => void): void {
   show(screen, 'confirm')
 }
 
-function handleAction(name: string): void {
+// ---- the Muster Point sheet [MUS-5, MENU-1]
+function openMuster(): void {
+  const m = query.muster(state)
+  if (!m) return
+  musterView.note('')
+  musterView.render(m)
+  show('muster')
+}
+function doCommand(c: Command): boolean {
+  const r = command(state, c)
+  if (!r.ok) { musterView.note(r.reason ?? 'Not now'); return false }
+  state = r.state
+  onEvents(r.events)
+  if (c.type === 'travel') { cam.reset(state.player.yaw); snapAll(); world.sync(query.scene(state), 0); for (const q of L.musters) world.setLit(q.id, state.lit.includes(q.id)) }
+  writeSave(state) // a choice made at a Muster Point is kept [SAV-2]
+  const m = query.muster(state)
+  if (m && screen === 'muster') { const keep = sel; musterView.note(NOTE[c.type]); musterView.render(m); sel = keep; paintSel() }
+  return true
+}
+const NOTE: Record<Command['type'], string> = { travel: 'Travelled · saved', level: 'Level raised · saved', wear: 'Plate bolted on · saved', stow: 'Plate stowed · saved', split: 'Canisters re-packed · saved', upgrade: 'Worked at the bench · saved', reforge: 'Plate reforged · saved' }
+
+function handleAction(name: string, from?: HTMLElement): void {
+  if (name !== 'cmd' && name !== 'none') audioEngine.sfx('ui-confirm')
   switch (name) {
+    case 'sound': audioEngine.set({ master: audioEngine.settings.master > 0 ? 0 : 1 }); paintSound(); break // [AUD-5]
+    case 'cmd': if (from?.dataset.cmd) doCommand(JSON.parse(from.dataset.cmd) as Command); break
+    case 'tab': { musterView.setTab((from?.dataset.tab ?? 'level') as MusterTab); const m = query.muster(state); if (m) musterView.render(m); sel = Math.max(0, ['level', 'plates', 'bench', 'stims', 'travel'].indexOf(musterView.tab)); paintSel(); break }
+    case 'leave': controls.latch(); show('play'); break
+    case 'none': break
     case 'continue': continueGame(); break
     case 'new': {
       const save = readSave()
@@ -183,7 +267,7 @@ function handleAction(name: string): void {
 }
 document.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]')
-  if (b) handleAction(b.dataset.action!)
+  if (b) handleAction(b.dataset.action!, b)
 })
 canvas.addEventListener('click', () => { if (screen === 'play' && !modal && lastDevice !== 'touch' && !document.pointerLockElement) canvas.requestPointerLock?.() })
 initTouch(canvas, $('#touch'), $('#prompt'), () => screen === 'play' && !modal, () => !!state.player.lock)
@@ -200,19 +284,24 @@ function menuTick(dt: number): void {
   if (screen === 'play' && !modal) { if (m.start) show('pause'); return }
   const list = buttons()
   const row = !!topLayer()?.querySelector('.menu.row')
-  if ((m.down || (row && m.right)) && list.length) { sel = (sel + 1) % list.length; paintSel() }
-  if ((m.up || (row && m.left)) && list.length) { sel = (sel + list.length - 1) % list.length; paintSel() }
-  if (m.confirm && list[sel]) handleAction(list[sel].dataset.action!)
+  if ((m.down || m.up || (row && (m.left || m.right))) && list.length > 1) audioEngine.sfx('ui-move')
+  if ((m.down || (row && m.right)) && list.length) { sel = (sel + 1) % list.length; paintSel(); list[sel].scrollIntoView?.({ block: 'nearest' }) }
+  if ((m.up || (row && m.left)) && list.length) { sel = (sel + list.length - 1) % list.length; paintSel(); list[sel].scrollIntoView?.({ block: 'nearest' }) }
+  if (m.confirm && list[sel]) { handleAction(list[sel].dataset.action!, list[sel]); list[sel]?.scrollIntoView?.({ block: 'nearest' }) }
   else if (m.back || m.start) {
     if (modal === 'confirm') handleAction('no')
     else if (modal === 'controls') handleAction('close')
     else if (screen === 'pause') handleAction('resume')
+    else if (screen === 'muster') handleAction('leave')
   }
 }
 
 // ---- one tick
 function onEvents(events: GameEvent[]): void {
   for (const e of events) {
+    for (const c of cuesFor(e, state)) audioEngine.sfx(c.id, c) // [AUD-2]
+    if (e.type === 'bossWon') wonAt = sceneTime
+    if (e.type === 'respawn' || e.type === 'bossStart') wonAt = -1
     switch (e.type) {
       case 'lockNone': cam.recentre(state.player.yaw); hud.slip('No target', false, 0.9); break // [CAM-4]
       case 'lock': stands.get(e.id)?.dummy?.nudge(); break
@@ -229,10 +318,25 @@ function onEvents(events: GameEvent[]): void {
       case 'parry': hud.slip(e.who === 'player' ? 'Parried · strike now' : 'You were parried', e.who === 'player', 1.4); break
       case 'guardBreak': hud.slip(e.who === 'player' ? 'Guard broken' : 'Guard broken · strike now', e.who !== 'player', 1.4); break
       case 'stun': if (e.kind === 'floored') hud.slip('Floored · strike now', true, 1.6); break
-      case 'refused': hud.slip(e.reason === 'stamina' ? 'No stamina' : e.reason === 'empty' ? 'No stims left' : 'Health is full', false, 1.0); break
+      case 'refused': hud.slip(e.reason === 'stamina' ? 'No stamina' : e.reason === 'empty' ? 'None left' : e.reason === 'whole' ? 'No plate needs a weld' : e.reason === 'worn' ? 'A plate is already worn there' : 'Health is full', false, 1.0); break
       case 'swap': hud.slip(query.hud(state).weapon, true, 0.9); break
       case 'stim': hud.slip(`Stim · +${Math.round(e.healed)}`, true, 1.0); break
-      case 'felled': hud.slip('Warden down', true, 2.4); break
+      case 'felled': { const t = state.targets.find((q) => q.id === e.who); if (!t || !enemyDef(t.kind).boss) hud.slip(`${t?.name ?? 'Foe'} down`, true, 1.6); break }
+      case 'door': hud.slip(e.how === 'broken' ? 'The panel gives way' : 'Shutter open', true, 1.6); break
+      case 'doorRefused': hud.slip('It does not open from this side', false, 1.4); break
+      case 'pickup': hud.slip(e.item === 'plate' ? 'Plate taken' : e.item === 'rivet' ? `Rivet stock +${e.n}` : e.item === 'barStock' ? `Bar stock +${e.n}` : `Canister housing +${e.n}`, true, 1.6); break
+      case 'salvage': hud.slip(e.own ? `Your ${plateDef(e.plate).name.toLowerCase()} · recovered` : `${plateDef(e.plate).name} · salvaged`, true, 1.6); break
+      case 'fitStopped': hud.slip('Fitting broken off', false, 1.0); break
+      case 'fitted': hud.slip(`${plateDef(e.plate).name} fitted · half strength`, true, 1.8); break
+      case 'weld': hud.slip(`${ZONE_LABEL[e.zone]} plate welded · +${Math.round(e.restored)}`, true, 1.2); break
+      case 'itemPick': hud.slip(e.item === 'stim' ? 'Stim canister' : 'Weld canister', true, 0.8); break
+      case 'tagDropped': if (e.tally > 0) hud.slip(`${e.tally} Tally left in your tag`, false, 2.4); break
+      case 'tagTaken': hud.slip(`Tag recovered · +${e.tally} Tally`, true, 2.0); break
+      case 'tagLost': if (e.tally > 0) hud.slip(`${e.tally} Tally lost for good`, false, 2.4); break
+      case 'wrecked': hud.slip(`${plateDef(e.plate).name} wrecked · reforge it at a Muster Point`, false, 2.4); break
+      case 'bossStart': hud.slip('The gate drops', false, 2.2); break
+      case 'bossOrder': hud.slip('"Wall, advance!"', false, 1.4); break
+      case 'bossWon': { const ok = writeSave(state); hud.slip(ok ? 'Sergeant-at-Arms down · the hall is yours · saved' : 'Sergeant-at-Arms down · the hall is yours', true, 4.5); break }
       case 'respawn': cam.reset(state.player.yaw); snapAll(); hud.slip('Back at your last rest', false, 2.2); break
       case 'dummyReset': hud.slip('Dummy re-plated', true, 1.0); break
       case 'winded': hud.slip('Winded', false, 1.1); break
@@ -241,6 +345,7 @@ function onEvents(events: GameEvent[]): void {
       case 'rested': { // [SAV-2]
         const ok = writeSave(state)
         hud.slip(ok ? 'Rested · saved' : 'Rested · saving is off', ok, 2.2)
+        if (!scripted && !pilot && !slice && screen === 'play') openMuster()
         break
       }
     }
@@ -255,6 +360,10 @@ function tickOnce(): void {
   } else if (pilot) {
     input = pilotInput(pilot, state)
     cam.yaw = input.camYaw
+  } else if (slice) {
+    input = slicePilotInput(slice, state)
+    cam.yaw = input.camYaw
+    if (slice.cmd) { const r = command(state, slice.cmd); if (r.ok) { state = r.state; onEvents(r.events) } }
   } else input = controls.read(cam.yaw, locked)
   input.camYaw = cam.yaw
   onEvents(stepInPlace(state, input))
@@ -299,11 +408,13 @@ let reticleAt: { x: number; y: number } | null = null
 let lastHud: Hud | null = null
 function draw(dt: number): void {
   sceneTime += dt
-  world.update(sceneTime)
+  world.update(sceneTime, state.player.pos)
+  world.sync(query.scene(state), dt)
   if (screen === 'title') cam.yaw += dt * 0.04
   figure.update(viewOf(), dt)
   drawTargets(dt, false)
   cam.apply(world.camera, state.player.pos, dt)
+  soundFrame(dt)
   figure.setVisible(cam.boom >= T.camera.hideBelow) // [CAM-2]
   if (screen !== 'title') {
     lastHud = query.hud(state)
@@ -332,7 +443,7 @@ function loop(now: number): void {
   const live = screen === 'play' && !modal
   if (live && !frozen) {
     const look = controls.look(dt, !!state.player.lock)
-    if (!pilot && !scripted) cam.turn(look.yaw, look.pitch)
+    if (!pilot && !slice && !scripted) cam.turn(look.yaw, look.pitch)
     acc += dt
     while (acc >= DT && ticks < 8) { tickOnce(); acc -= DT; ticks++ }
     if (ticks === 8) acc = 0
@@ -348,7 +459,14 @@ declare global {
     __plate: {
       advance(sec: number): { tick: number; screen: string }
       freeze(on: boolean): void
-      autopilot(on: boolean): { done: boolean }
+      autopilot(on: boolean | 'slice'): { done: boolean }
+      scene(): ReturnType<typeof world.drawn> & { open: string[] }
+      muster(): ReturnType<typeof query.muster>
+      openMuster(): void
+      command(c: Command): boolean
+      sliceGoal(): number
+      audio(): { state: string; music: string | null; played: string[]; failures: string[]; master: number; any: boolean }
+      give(o: { tally?: number; rivets?: number; barStock?: number; armory?: string[]; wrecked?: string[] }): void
       drive(o: Partial<Input> | null): void
       state(): GameState
       hud(): Hud
@@ -362,6 +480,7 @@ declare global {
       pilotAt(): 'off' | 'course' | 'duel' | 'done'
       figures(): { drops: number; player: ReturnType<Figure['shown']>; targets: Record<string, { plates: Partial<Record<string, string>>; weapon?: string; down?: boolean }> }
       device(): string
+      parts(): { loaded: string[]; failed: string[]; tris: Record<string, number> }
       place(x: number, z: number, yaw?: number): void
     }
   }
@@ -377,7 +496,15 @@ window.__plate = {
   },
   /** Stop the live loop from ticking (it still draws), so a test or a screenshot holds an exact moment. */
   freeze(on) { frozen = on },
-  autopilot(on) { pilot = on ? createPilot(state.setup.seed) : null; return { done: false } },
+  autopilot(on) { pilot = on === true ? createPilot(state.setup.seed) : null; slice = on === 'slice' ? createSlicePilot(state.setup.seed) : null; return { done: false } },
+  scene: () => ({ ...world.drawn(), open: [...state.doors] }),
+  muster: () => query.muster(state),
+  openMuster: () => openMuster(),
+  command: (c) => doCommand(c),
+  sliceGoal: () => slice?.goal ?? -1,
+  audio: () => ({ state: audioEngine.contextState(), music: audioEngine.musicState(), played: [...audioEngine.played], failures: audioEngine.failures(), master: audioEngine.settings.master, any: audioEngine.anyEnabled() }),
+  /** Test hook: put Tally, stock or spare plates in the player's keeping (used to reach a menu state without earning it). */
+  give(o) { Object.assign(state.player, o); const m = query.muster(state); if (m && screen === 'muster') musterView.render(m) },
   /** A scripted input held every tick (presses repeat), or null to hand back. */
   drive(o) { scripted = o },
   state: () => state,
@@ -389,13 +516,14 @@ window.__plate = {
   /** Point the camera and let the boom settle. */
   look(yaw, pitch) { cam.yaw = yaw; cam.turn(0, pitch - cam.pitch); for (let i = 0; i < 40; i++) draw(DT) },
   reticle: () => reticleAt,
-  pilotDone: () => !!pilot?.done,
+  pilotDone: () => !!pilot?.done || !!slice?.done,
   pilotAt: () => (!pilot ? 'off' : pilot.done ? 'done' : pilot.duel ? 'duel' : 'course'),
   /** What the scene is drawing, for the tests that check plates come off [UI-8]. */
   figures: () => ({ drops: dropMeshes.size, player: figure.shown(), targets: Object.fromEntries([...stands].map(([id, st]) => [id, (st.fig ?? st.dummy)!.shown()])) }),
   device: () => lastDevice,
+  parts: () => partsReport(),
   /** Test hook: stand the player somewhere (used to reach a spot without walking there). */
-  place(x, z, yaw) { state.player.pos = { x, z }; state.player.vel = { x: 0, z: 0 }; if (yaw !== undefined) { state.player.yaw = yaw; cam.reset(yaw) } snapAll() },
+  place(x, z, yaw) { state.player.pos = { x, z }; state.player.vel = { x: 0, z: 0 }; if (yaw !== undefined) { state.player.yaw = yaw; cam.reset(yaw) } snapAll(); draw(DT) },
 }
 
 window.addEventListener('resize', () => world.resize())

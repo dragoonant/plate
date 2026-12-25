@@ -20,6 +20,7 @@ for (const [g, grp] of Object.entries(t)) {
   for (const [k, v] of Object.entries(grp)) {
     keys.add(`${g}.${k}`)
     if (isNum(v) || (Array.isArray(v) && v.length > 0 && v.every(isNum))) continue
+    if (v !== null && typeof v === 'object' && !Array.isArray(v) && Object.values(v).length > 0 && Object.values(v).every(isNum)) continue // a table of grades
     fail(`tuning.${g}.${k}: expected a finite number or an array of them, got ${JSON.stringify(v)}`)
   }
 }
@@ -71,7 +72,7 @@ for (const [id, pl] of Object.entries(GEAR.plates)) {
 for (const [id, k] of Object.entries(GEAR.kits)) {
   for (const w of k.weapons) if (!(w in GEAR.weapons)) fail(`gear kit ${id}: no weapon called ${w}`)
   if (k.shield !== null && !(k.shield in GEAR.shields)) fail(`gear kit ${id}: no shield called ${String(k.shield)}`)
-  for (const [z, pl] of Object.entries(k.plates)) { if (!(pl in GEAR.plates)) fail(`gear kit ${id}: no plate called ${pl}`); else if (GEAR.plates[pl].zone !== z) fail(`gear kit ${id}: ${pl} does not fit the ${z}`) }
+  for (const [z, pl] of Object.entries(k.plates)) { if (pl === null) continue; if (!(pl in GEAR.plates)) fail(`gear kit ${id}: no plate called ${pl}`); else if (GEAR.plates[pl].zone !== z) fail(`gear kit ${id}: ${pl} does not fit the ${z}`) }
 }
 if (playerKit().weapons.length === 0) fail('enemies.json: the player kit has no weapon')
 for (const kind of enemyKinds()) {

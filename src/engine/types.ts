@@ -12,7 +12,7 @@ export const DAMAGE_TYPES: readonly DamageType[] = ['blunt', 'slash', 'pierce']
 export type Arc = 'overhead' | 'sweep' | 'thrust' | 'horizontal'
 
 export interface Tuning {
-  sim: { hz: number; courseSec: number; duelSec: number }
+  sim: { hz: number; courseSec: number; duelSec: number; sliceSec: number }
   player: { radius: number; hpMax: number; capacity: number }
   move: { deadzone: number; walkStick: number; walkSpeed: number; runSpeed: number; sprintSpeed: number; lockSpeed: number; accel: number; decel: number; turnRate: number }
   sprint: { holdSec: number }
@@ -34,6 +34,15 @@ export interface Tuning {
   attack: { bufferSec: number; zoneAimSlow: number; chargeSec: number; chargeMult: number; turnRate: number }
   stim: { count: number; heal: number; useSec: number; healAtSec: number }
   death: { fadeSec: number }
+  door: { reach: number }
+  salvage: { reach: number; fitSec: number; fitIntegrity: number; finesseFit: number }
+  weld: { count: number; useSec: number; atSec: number; restore: number }
+  ai: { maxAttackers: number }
+  shot: { radius: number; height: number; rangeSec: number }
+  tally: { tagReach: number }
+  level: { costBase: number; costGrowth: number; base: number; cap: number; vigorHp: number; windStamina: number; windRegen: number; frameCapacity: number; framePoise: number; gritFlesh: number; instinctCrit: number; scale: number; grades: Record<string, number> }
+  upgrade: { weaponTally: number; weaponMult: number; plateMult: number; reforgeTally: number; maxTier: number; wreckedMult: number }
+  boss: { orderSec: number; engageBelow: number; rageAt: number; rageThink: number; enterDepth: number; wallAttackers: number; stepDownSec: number }
 }
 export type TuningOverride = { [G in keyof Tuning]?: Partial<Tuning[G]> }
 
@@ -60,12 +69,15 @@ export interface MoveDef {
   /** the attacker's poise is multiplied by this while the strike is active (1 = none) */
   hyper: number
 }
-export interface WeaponDef { name: string; cls: string; damage: Partial<Record<DamageType, number>>; crit: number; weight: number; light: string[]; heavy: string; counter: string; critMove: string }
+export interface WeaponDef { name: string; cls: string; damage: Partial<Record<DamageType, number>>; crit: number; weight: number; light: string[]; heavy: string; counter: string; critMove: string; /** attribute scaling, a grade from E to S each [LVL-4] */ scale?: Partial<Record<AttrId, string>>; /** a two-handed weapon guards and parries with itself, and the shield rides on the back */ guard?: ShieldDef }
 export interface ShieldDef { name: string; absorb: Record<DamageType, number>; stability: number; parryWindowSec: number; weight: number }
-export interface PlateDef { name: string; zone: ZoneId; integrity: number; absorb: Record<DamageType, number>; hardness: number; weight: number; poise: number }
+export interface PlateDef { name: string; zone: ZoneId; integrity: number; absorb: Record<DamageType, number>; hardness: number; weight: number; poise: number; /** a plate no person can wear (a hound's skull plate) */ unwearable?: boolean; /** the part it is drawn with, and a paint tint */ part?: string; tint?: string }
 export interface KitDef { weapons: string[]; shield: string | null; plates: Partial<Record<ZoneId, string>> }
 export interface Gear { moves: Record<string, MoveDef>; weapons: Record<string, WeaponDef>; shields: Record<string, ShieldDef>; plates: Record<string, PlateDef>; kits: Record<string, KitDef> }
-export type EnemyKind = 'dummy' | 'warden'
+export type EnemyKind = string
+export type AttrId = 'vigor' | 'wind' | 'frame' | 'might' | 'finesse' | 'circuit' | 'grit' | 'instinct'
+export const ATTRS: readonly AttrId[] = ['vigor', 'wind', 'frame', 'might', 'finesse', 'circuit', 'grit', 'instinct']
+export const ATTR_LABEL: Record<AttrId, string> = { vigor: 'Vigor', wind: 'Wind', frame: 'Frame', might: 'Might', finesse: 'Finesse', circuit: 'Circuit', grit: 'Grit', instinct: 'Instinct' }
 export interface EnemyDef {
   name: string
   kit: string
@@ -77,12 +89,26 @@ export interface EnemyDef {
   stance: number
   speed: number
   turnRate: number
+  /** Tally paid to the player when it falls */
+  tally?: number
+  radius?: number
+  /** where its zones are, when it is not a standing person (a hound) */
+  body?: { headY: number; torsoY: number; armY: number; armX: number; legsY: number }
+  /** how the client draws it: a figure kind, a height scale and a paint tint */
+  look?: { figure: string; scale?: number; tint?: string; weapon?: string; shield?: string }
+  boss?: boolean
+  /** felled once, it does not stand again at a rest [DEATH-8] */
+  once?: boolean
   ai: null | {
     aggroRange: number; leashRange: number; keepRange: number; thinkSec: number; restSec: number; strafeSpeed: number
     guardChance: number; blockReact: number; guardMinStamina: number; chainChance: number
     lungeMin: number; lungeMax: number; punishHeal: number
     wCombo: number; wHeavy: number; wLunge: number
     combo: string[]; heavy: string; lunge: string
+    /** a ranged attacker: it aims for aimSec, looses a bolt, and backs off inside minRange */
+    shot?: { weapon: string; move: string; minRange: number; maxRange: number; aimSec: number; cooldownSec: number; speed: number }
+    /** a commander: holds its post and orders its pack forward until fewer than `engageBelow` of them stand */
+    commander?: boolean
   }
 }
 
@@ -90,7 +116,12 @@ export interface Setup { levelId: string; seed: number; load?: number; tuning?: 
 
 export interface Solid { id: string; x0: number; z0: number; x1: number; z1: number; h: number }
 export interface MusterDef { id: string; name: string; x: number; z: number; yaw: number }
-export interface TargetDef { id: string; kind: EnemyKind; name: string; x: number; z: number; yaw: number }
+export interface TargetDef { id: string; kind: EnemyKind; name: string; x: number; z: number; yaw: number; /** enemies of one pack wake together [AI-8] */ pack?: string }
+export type DoorKind = 'shortcut' | 'panel' | 'gate'
+/** A wall section that can stop being one: a shortcut opened from its handle side, a false panel broken by a blow, the boss gate. */
+export interface DoorDef { id: string; name: string; kind: DoorKind; x0: number; z0: number; x1: number; z1: number; h: number; handle: Vec2 }
+export interface PickupDef { id: string; x: number; z: number; item: 'rivet' | 'barStock' | 'canister' | 'plate'; plate?: string; n?: number }
+export interface ArenaDef { gate: string; boss: string; x0: number; z0: number; x1: number; z1: number }
 export interface LevelDef {
   id: string
   name: string
@@ -101,6 +132,17 @@ export interface LevelDef {
   musters: MusterDef[]
   targets: TargetDef[]
   lamps: Vec2[]
+  doors?: DoorDef[]
+  pickups?: PickupDef[]
+  arena?: ArenaDef
+  /** scenery with no rules: the client draws a prop at each */
+  props?: { kind: string; x: number; z: number; yaw: number }[]
+  /** named rooms, for the sign over each and the pilot's route */
+  route?: Vec2[]
+  /** stencilled signs: where, how big, which way they face */
+  signs?: { text: string; x: number; y: number; z: number; ry: number; w: number; h: number; color?: string }[]
+  /** named places, for the HUD's place line [UI-9] */
+  areas?: { name: string; x0: number; z0: number; x1: number; z1: number }[]
 }
 
 /** One tick of input [IN-1]. Buttons are held values; the engine finds the edges [IN-2]. */
@@ -120,14 +162,18 @@ export interface Input {
   parry: boolean
   item: boolean
   swap: boolean
+  /** choose the other canister [WELD-3] */
+  itemNext: boolean
+  /** move the lock to the next foe [LOCK-9] */
+  nextTarget: boolean
 }
 export const idleInput = (camYaw = 0): Input => ({
   moveX: 0, moveY: 0, camYaw, dodge: false, lock: false, interact: false, zoneX: 0, zoneY: 0, zoneStep: 0,
-  light: false, heavy: false, guard: false, parry: false, item: false, swap: false,
+  light: false, heavy: false, guard: false, parry: false, item: false, swap: false, itemNext: false, nextTarget: false,
 })
 
 export type LoadTier = 'light' | 'standard' | 'heavy' | 'over'
-export type Act = 'free' | 'roll' | 'backstep' | 'rest' | 'attack' | 'parry' | 'stun' | 'item' | 'dead'
+export type Act = 'free' | 'roll' | 'backstep' | 'rest' | 'attack' | 'parry' | 'stun' | 'item' | 'fit' | 'dead'
 export type StunKind = 'stagger' | 'stumble' | 'fumble' | 'parried' | 'guardBreak' | 'floored' | 'held'
 export type PlateState = 'intact' | 'cracked' | 'exposed'
 
@@ -205,8 +251,34 @@ export interface Player extends Fighter {
   /** stamina ran out while sprinting; cleared when dodge is released [STA-4] */
   winded: boolean
   stims: number
+  welds: number
+  /** the canister the item button uses */
+  item: 'stim' | 'weld'
+  /** how the canisters are split at a rest [WELD-4] */
+  split: { stim: number; weld: number }
+  /** plates carried, not worn [SALV-1] */
+  salvage: { plate: string; own: boolean }[]
+  /** zones wearing a field-fitted salvaged plate, which a rest takes off [SALV-4] */
+  fitted: { zone: ZoneId; own: boolean }[]
+  /** the plate being field-fitted */
+  fitting: { plate: string; own: boolean } | null
+  /** plates bolted on at a Muster Point and not worn [SALV-5] */
+  armory: string[]
+  /** own plates lost for good until reforged [DEATH-6] */
+  wrecked: string[]
+  rivets: number
+  barStock: number
+  tally: number
+  level: number
+  attrs: Record<AttrId, number>
+  /** upgrade tier by weapon id and by plate id [UPG-1] */
+  tiers: Record<string, number>
+  /** the Muster Point whose menu is open to the player: set by a rest, cleared by walking off [MUS-5] */
+  atMuster: string | null
+  /** zones left bare by choice at a Muster Point: a rest does not re-plate them [SALV-5] */
+  stowed: ZoneId[]
   lock: { id: string; zone: ZoneId | null; blind: number } | null
-  held: { dodge: boolean; lock: boolean; interact: boolean; zone: boolean; step: boolean; light: boolean; heavy: boolean; parry: boolean; item: boolean; swap: boolean }
+  held: { dodge: boolean; lock: boolean; interact: boolean; zone: boolean; step: boolean; light: boolean; heavy: boolean; parry: boolean; item: boolean; swap: boolean; itemNext: boolean; nextTarget: boolean }
 }
 
 export interface Enemy extends Fighter {
@@ -222,21 +294,29 @@ export interface Enemy extends Fighter {
     chain: number
     /** ticks since the last hit taken (the dummy's reset clock) */
     quiet: number
+    /** ticks until it may shoot or give an order again */
+    wait: number
+    /** ticks spent aiming the shot under way, 0 for none */
+    aim: number
   }
+  pack: string | null
 }
 /** Kept under its M1 name: everything the player can lock on to. */
 export type Target = Enemy
 
 /** A sheared plate lying in the world [PLATE-5]. */
-export interface Drop { id: string; plate: string; zone: ZoneId; from: string; x: number; z: number; yaw: number }
+export interface Drop { id: string; plate: string; zone: ZoneId; from: string; x: number; z: number; yaw: number; /** an own plate survives this many more deaths before it is Wrecked [DEATH-6] */ lives: number }
+/** A bolt in flight [SHOT-1]. */
+export interface Shot { id: string; from: string; weapon: string; move: string; x: number; z: number; dx: number; dz: number; speed: number; ticks: number }
 
 export interface Stats {
   distance: number; sprintTicks: number; rolls: number; backsteps: number; refused: number; locks: number; zoneChanges: number; rests: number
   swings: number; hits: number; hitsTaken: number; blocks: number; parries: number; crits: number; sheared: number; platesLost: number; stims: number; deaths: number; felled: number
+  pickups: number; fits: number; welds: number; doors: number; levels: number; travels: number; tallyLost: number
 }
 
 export interface GameState {
-  v: 2
+  v: 3
   setup: Setup
   tick: number
   rng: [number, number, number, number]
@@ -246,8 +326,29 @@ export interface GameState {
   /** ids of Muster Points rested at */
   lit: string[]
   respawn: { muster: string | null; x: number; z: number; yaw: number }
+  /** doors that are open, by id [DOOR-1] */
+  doors: string[]
+  /** pickups already taken [PICK-1] */
+  taken: string[]
+  shots: Shot[]
+  /** the locker tag holding the Tally dropped at the last death [DEATH-5] */
+  tag: { x: number; z: number; tally: number } | null
+  /** enemies that do not stand again [DEATH-8] */
+  gone: string[]
+  /** the boss fight: not begun, under way, or won [BOSS-1] */
+  boss: 'idle' | 'fight' | 'won'
   stats: Stats
 }
+
+/** A choice made at a Muster Point's menu [CMD-1]. */
+export type Command =
+  | { type: 'travel'; to: string }
+  | { type: 'level'; attr: AttrId }
+  | { type: 'wear'; plate: string }
+  | { type: 'stow'; zone: ZoneId }
+  | { type: 'split'; stim: number }
+  | { type: 'upgrade'; id: string }
+  | { type: 'reforge'; plate: string }
 
 /** The full sum behind one hit [HIT-9]. */
 export interface HitReport {
@@ -284,7 +385,7 @@ export type GameEvent =
   | { type: 'rest'; muster: string }
   | { type: 'rested'; muster: string }
   | { type: 'swing'; who: string; move: string; kind: Attack['kind'] }
-  | { type: 'refused'; what: 'attack' | 'parry' | 'item'; reason: 'stamina' | 'empty' | 'full' }
+  | { type: 'refused'; what: 'attack' | 'parry' | 'item' | 'fit'; reason: 'stamina' | 'empty' | 'full' | 'whole' | 'worn' }
   | ({ type: 'hit' } & HitReport)
   | { type: 'dodged'; who: string; from: string }
   | { type: 'crack'; who: string; zone: ZoneId }
@@ -300,3 +401,23 @@ export type GameEvent =
   | { type: 'respawn' }
   | { type: 'felled'; who: string }
   | { type: 'dummyReset'; who: string }
+  | { type: 'door'; id: string; how: 'opened' | 'broken' }
+  | { type: 'doorRefused'; id: string }
+  | { type: 'pickup'; id: string; item: string; n: number }
+  | { type: 'salvage'; plate: string; own: boolean }
+  | { type: 'fitStart'; plate: string }
+  | { type: 'fitStopped' }
+  | { type: 'fitted'; zone: ZoneId; plate: string }
+  | { type: 'weld'; zone: ZoneId; restored: number; left: number }
+  | { type: 'itemPick'; item: 'stim' | 'weld' }
+  | { type: 'shot'; who: string }
+  | { type: 'shotEnd'; x: number; z: number; hit: boolean }
+  | { type: 'tally'; n: number; from: string }
+  | { type: 'tagDropped'; tally: number }
+  | { type: 'tagTaken'; tally: number }
+  | { type: 'tagLost'; tally: number }
+  | { type: 'wrecked'; plate: string }
+  | { type: 'bossStart'; who: string }
+  | { type: 'bossOrder'; who: string }
+  | { type: 'bossWon'; who: string }
+  | { type: 'command'; what: Command['type'] }

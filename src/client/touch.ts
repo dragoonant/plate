@@ -20,6 +20,8 @@ export const touch = {
   parry: false,
   item: false,
   swap: false,
+  itemNext: false,
+  nextTarget: false,
   /** camera turn waiting to be taken, radians */
   lookYaw: 0,
   lookPitch: 0,
@@ -47,7 +49,7 @@ function drawStick(active: boolean, nx = 0, ny = 0): void {
 export function resetTouch(): void {
   stickId = lookId = null
   touch.moveX = touch.moveY = 0
-  touch.dodge = touch.lock = touch.interact = touch.light = touch.heavy = touch.guard = touch.parry = touch.item = touch.swap = false
+  touch.dodge = touch.lock = touch.interact = touch.light = touch.heavy = touch.guard = touch.parry = touch.item = touch.swap = touch.itemNext = touch.nextTarget = false
   touch.lookYaw = touch.lookPitch = 0
   touch.flicks.length = 0
   drawStick(false)
@@ -122,7 +124,7 @@ export function initTouch(view: HTMLElement, root: HTMLElement, prompt: HTMLElem
   }
   hold(root.querySelector<HTMLElement>('[data-touch="dodge"]')!, (on) => { touch.dodge = on })
   hold(root.querySelector<HTMLElement>('[data-touch="lock"]')!, (on) => { touch.lock = on })
-  for (const k of ['light', 'heavy', 'guard', 'parry', 'item', 'swap'] as const) hold(root.querySelector<HTMLElement>(`[data-touch="${k}"]`)!, (on) => { touch[k] = on }) // [TOUCH-7]
+  for (const k of ['light', 'heavy', 'guard', 'parry', 'item', 'swap', 'itemNext', 'nextTarget'] as const) hold(root.querySelector<HTMLElement>(`[data-touch="${k}"]`)!, (on) => { touch[k] = on }) // [TOUCH-7]
   hold(prompt, (on) => { touch.interact = on }) // the rest prompt is its own button
   root.querySelector<HTMLElement>('[data-touch="pause"]')!.addEventListener('click', () => { if (live()) touch.pause = true })
 }

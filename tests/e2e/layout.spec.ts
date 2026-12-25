@@ -1,6 +1,6 @@
 // UI-3: every screen and panel fits the window at five sizes, with nothing cut off, overlapping, covered or scrolling.
 import { test, expect, type Page } from '@playwright/test'
-import { boot, layoutProblems, newDuty, press } from './helpers.ts'
+import { boot, layoutProblems, leaveMuster, newDuty, press } from './helpers.ts'
 
 const SIZES = [[1920, 1080], [1280, 720], [1024, 768], [844, 390], [390, 844]] as const
 
@@ -32,6 +32,7 @@ for (const [w, h] of SIZES) {
     await page.evaluate(() => window.__plate.advance(1.7))
     await expect(page.locator('#slip')).toHaveText('Rested · saved')
     await check(page, 'rested slip and prompt')
+    await leaveMuster(page)
     await page.evaluate(() => window.__plate.advance(3))
 
     // locked on in the hall, with a zone, and the longest slip on top

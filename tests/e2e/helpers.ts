@@ -72,6 +72,9 @@ export async function layoutProblems(page: Page): Promise<string[]> {
     // every button can be reached: nothing lies on top of its centre
     for (const b of [...document.querySelectorAll('#ui button')].filter(shown)) {
       const r = b.getBoundingClientRect()
+      // a row scrolled out of its list is not covered: it is reached by scrolling the list
+      const list = b.closest('.m-body, .tune-list')?.getBoundingClientRect()
+      if (list && (r.top + r.height / 2 < list.top || r.top + r.height / 2 > list.bottom)) continue
       const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
       const over = top?.closest('.layer') // a form opened over this screen is meant to cover it
       if (over && over !== b.closest('.layer')) continue
@@ -84,4 +87,9 @@ export async function layoutProblems(page: Page): Promise<string[]> {
     }
     return out
   })
+}
+
+/** A finished rest opens the Muster Point sheet [MUS-5]; tests that only wanted the rest go back to duty. */
+export async function leaveMuster(page: Page): Promise<void> {
+  if ((await page.evaluate(() => window.__plate.screen())) === 'muster') await page.evaluate(() => window.__plate.action('leave'))
 }

@@ -2,7 +2,7 @@
 // is really under that point, so a control that is covered or lets the touch fall through fails here.
 import { test, expect, type Browser, type Page } from '@playwright/test'
 import tuning from '../../src/data/tuning.json' with { type: 'json' }
-import { boot, errorsOf, layoutProblems } from './helpers.ts'
+import { boot, errorsOf, layoutProblems, leaveMuster } from './helpers.ts'
 
 async function phone(browser: Browser, width: number, height: number): Promise<Page> {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 })
@@ -111,6 +111,12 @@ for (const [w, h, name] of [[390, 844, 'portrait'], [844, 390, 'landscape']] as 
     await adv(page, 2)
     expect((await st(page)).stats.rests).toBe(1)
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('plate-save')!).summary.rests)).toBe(1)
+    // the rest opened the Muster Point sheet; BACK TO DUTY is tapped like any button
+    await expect.poll(() => page.evaluate(() => window.__plate.screen())).toBe('muster')
+    await page.evaluate(() => window.__plate.freeze(false))
+    await page.getByRole('button', { name: 'BACK TO DUTY' }).tap()
+    await expect.poll(() => page.evaluate(() => window.__plate.screen())).toBe('play')
+    await page.evaluate(() => window.__plate.freeze(true))
 
     // TOUCH-4: LOCK locks on; TOUCH-3: locked, a swipe on the right picks a zone and does not turn the camera
     await page.evaluate(() => { const p = window.__plate; p.place(0, 25, 0); p.look(0, -0.2) })
@@ -190,6 +196,7 @@ for (const [w, h] of [[390, 844], [844, 390], [360, 640], [1024, 768]] as const)
     await check('rest prompt')
     await hold(page, '#prompt', 0.05)
     await adv(page, 1.7)
+    await leaveMuster(page)
     await check('rested slip')
     await adv(page, 3)
     await page.evaluate(() => { const p = window.__plate; p.place(0, 25, 0); p.look(0, -0.2) })

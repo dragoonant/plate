@@ -33,7 +33,7 @@ for (const [w, h] of SIZES) {
       s.player.plates.legs!.integrity = 5
       wd.plates.leadArm = null
       wd.plates.torso!.integrity = 10
-      wd.hp = 120; wd.stance = 30
+      wd.hp = wd.hpMax / 2; wd.stance = wd.stanceMax / 2
     })
     await adv(page, 0.05)
     await expect(page.locator('#card [data-p="head"]')).toHaveClass(/bare/)
@@ -43,10 +43,13 @@ for (const [w, h] of SIZES) {
     await expect(page.locator('#target [data-zone="left"]')).toHaveClass(/bare/) // facing us, its lead arm is on our left
     await expect(page.locator('#target [data-t-state]')).toHaveText('OPEN')
     await expect(page.locator('#target [data-name]')).toHaveText('Stood-down Warden')
-    expect(await page.locator('[data-t-hp-fill]').evaluate((el) => (el as HTMLElement).style.transform)).toBe('scaleX(0.5)')
+    // health is shown in whole points, so half of an odd maximum is a hair over 0.5
+    const hpFill = await page.locator('[data-t-hp-fill]').evaluate((el) => Number(/scaleX\(([\d.]+)\)/.exec((el as HTMLElement).style.transform)?.[1]))
+    expect(hpFill).toBeGreaterThan(0.49)
+    expect(hpFill).toBeLessThan(0.51)
     expect(await page.locator('[data-t-stance-fill]').evaluate((el) => (el as HTMLElement).style.transform)).toBe('scaleX(0.5)')
     await expect(page.locator('#card [data-weapon]')).toHaveText('Duty baton')
-    await expect(page.locator('#card [data-stims]')).toHaveText(`Stims ${tuning.stim.count} / ${tuning.stim.count}`)
+    await expect(page.locator('#card [data-stims]')).toHaveText(`Stim ${tuning.stim.count} / ${tuning.stim.count}`)
     expect(await layoutProblems(page), 'fight HUD').toEqual([])
     // the longest fight slip on top of it
     await page.evaluate(() => { const s = window.__plate.state(); s.player.plates.leadArm!.integrity = 1; const wd = s.targets.find((t) => t.kind === 'warden')!; wd.stun = null; wd.act = 'free'; wd.ai.mode = 'fight'; wd.ai.think = 0; wd.stamina = 90 })
@@ -122,7 +125,7 @@ test('SIM-3 the pilot finishes the course, walks into the yard and fells the War
   expect(s.stats.hits).toBeGreaterThan(3)
   const all = texts.join('\n').toUpperCase()
   expect(all).not.toMatch(/UNDEFINED|NAN|NULL/)
-  for (const word of ['Stood-down Warden', 'STANCE', 'PLATES', 'Stims', 'Striking']) expect(all, word).toContain(word.toUpperCase())
+  for (const word of ['Stood-down Warden', 'STANCE', 'PLATES', 'Stim', 'Striking']) expect(all, word).toContain(word.toUpperCase())
   for (let i = 0; i < 6; i++) await adv(page, 0.25)
   expect((await page.evaluate(() => window.__plate.figures())).targets['warden-1'].down).toBe(true)
   expect(errors).toEqual([])
@@ -172,6 +175,8 @@ test('IN-1 keyboard and pad fight: attack, guard, parry, stim and swap on both',
   await tap(7)
   await expect.poll(async () => (await st(page)).stats.swings).toBe(4)
   await expect.poll(async () => (await st(page)).player.act).toBe('free')
+  await tap(15)
+  await expect.poll(async () => (await st(page)).player.weapon).toBe(2)
   await tap(15)
   await expect.poll(async () => (await st(page)).player.weapon).toBe(0)
   await page.evaluate(() => { (window as unknown as { __pad: { buttons: { pressed: boolean }[] } }).__pad.buttons[4].pressed = true })

@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test'
 import levels from '../../src/data/levels.json' with { type: 'json' }
 import tuning from '../../src/data/tuning.json' with { type: 'json' }
-import { boot, errorsOf, fakePad, newDuty, press } from './helpers.ts'
+import { boot, errorsOf, fakePad, newDuty, press, leaveMuster } from './helpers.ts'
 
 const L = levels.levels[0]
 const insideSolid = (x: number, z: number) => L.solids.some((s) => x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1)
@@ -27,7 +27,7 @@ test('UI-1 HOOK-1 title, a duty starts, pause holds the simulation, quitting ask
   await page.keyboard.press('KeyP')
   await page.getByRole('button', { name: 'QUIT TO THE ROSTER' }).click()
   await expect(page.locator('#confirm')).toContainText('last rest')
-  await page.getByRole('button', { name: 'NO' }).click()
+  await page.getByRole('button', { name: 'NO', exact: true }).click()
   expect(await page.evaluate(() => window.__plate.screen())).toBe('pause')
   await page.getByRole('button', { name: 'QUIT TO THE ROSTER' }).click()
   await page.getByRole('button', { name: 'YES' }).click()
@@ -65,7 +65,7 @@ test('SAV-2 SAV-3 a new duty saves at once, a rest saves again, and Continue reo
   await expect(page.getByRole('button', { name: 'CONTINUE' })).toBeHidden()
   await newDuty(page)
   const first = await page.evaluate(() => JSON.parse(localStorage.getItem('plate-save')!))
-  expect(first).toMatchObject({ game: 'plate', version: 2, summary: { muster: null, rests: 0 } })
+  expect(first).toMatchObject({ game: 'plate', version: 3, summary: { muster: null, rests: 0 } })
   expect(first.snapshot.tick).toBe(0)
   // walking about does not save
   await page.evaluate(() => { const p = window.__plate; p.drive({ moveY: 1 }); p.advance(1); p.drive(null) })
@@ -78,13 +78,14 @@ test('SAV-2 SAV-3 a new duty saves at once, a rest saves again, and Continue reo
   expect(saved.summary).toMatchObject({ muster: 'B-03 Duty Station', rests: 1 })
   expect(saved.snapshot.lit).toEqual(['b03-duty-station'])
   expect(saved.snapshot.player.act).toBe('free')
+  await leaveMuster(page)
   // wander off, then come back another day
   await page.evaluate(() => { const p = window.__plate; p.drive({ moveX: 1, camYaw: 1.5708 }); p.advance(1.5); p.drive(null) })
   await page.reload()
   await page.waitForFunction(() => !!window.__plate)
   const cont = page.getByRole('button', { name: 'CONTINUE' })
   await expect(cont).toBeVisible()
-  await expect(cont).toContainText('B-03 Duty Station · Sub-basement B-03 · saved just now')
+  await expect(cont).toContainText('B-03 Duty Station · saved just now')
   await page.evaluate(() => window.__plate.freeze(true))
   await cont.click()
   await expect.poll(() => page.evaluate(() => window.__plate.screen())).toBe('play')
@@ -179,17 +180,18 @@ test('CAM-3 ZONE-3 locked, the camera turns itself to the target and the reticle
   await page.evaluate(() => window.__plate.freeze(false))
   await page.keyboard.press('ArrowUp')
   await expect(page.locator('[data-zone-label]')).toHaveText('Head')
-  const head = await page.evaluate(() => window.__plate.reticle())
-  expect(head!.y).toBeLessThan(centre!.y - 5)
+  await expect.poll(async () => (await page.evaluate(() => window.__plate.reticle()))!.y).toBeLessThan(centre!.y - 5) // the reticle eases over a few frames
   await expect(page.locator('.zones i.on')).toHaveText('HEAD')
   await page.keyboard.press('ArrowLeft')
   await expect(page.locator('[data-zone-label]')).toHaveText('Lead arm')
   await expect(page.locator('.zones i.on')).toHaveText('LEAD')
-  const arm = await page.evaluate(() => window.__plate.reticle())
-  expect(arm!.x).toBeLessThan(centre!.x - 5) // the lit cell and the reticle are both on the left
+  // the camera swings to bring the chosen arm under the reticle: one way for the lead arm, the other for the off arm
+  const swing = async () => (await page.evaluate(() => window.__plate.camera())).yaw - want
+  await expect.poll(async () => Math.abs(await swing())).toBeGreaterThan(0.03)
+  const leadSide = Math.sign(await swing())
   await page.mouse.wheel(0, 100)
   await expect(page.locator('[data-zone-label]')).toHaveText('Off arm')
-  expect((await page.evaluate(() => window.__plate.camera())).yaw).toBeCloseTo(want, 1)
+  await expect.poll(async () => { const d = await swing(); return Math.abs(d) > 0.03 ? Math.sign(d) : 0 }).toBe(-leadSide)
 })
 
 test('CAM-4 LOCK-2 a lock with nothing in view swings the camera behind the player', async ({ page }) => {
@@ -226,10 +228,12 @@ test('UI-6 IN-1 keyboard and pad both play, and the hints follow the device used
   expect((await st()).stats.rolls).toBe(1) // letting go of a sprint is not a roll
   // E rests at the duty station
   await page.evaluate(() => window.__plate.place(4.5, 6, 1.5708))
-  await expect(page.locator('#prompt')).toContainText('Rest · B-03 Duty Station')
+  await expect(page.locator('#prompt')).toContainText('Rest at B-03 Duty Station')
   await expect(page.locator('#prompt kbd')).toHaveText('E')
   await page.keyboard.press('KeyE')
   await expect.poll(async () => (await st()).stats.rests).toBe(1)
+  await expect.poll(() => page.evaluate(() => window.__plate.screen())).toBe('muster') // the finished rest opens the sheet
+  await leaveMuster(page)
   await expect.poll(async () => (await st()).player.act).toBe('free')
   // the pad: stick forward walks, a B tap with no stick backsteps, R3 locks, a right-stick flick picks a zone
   await page.evaluate(() => { const w = window as unknown as { __padOn: boolean; __pad: { axes: number[] } }; window.__plate.place(0, 24, 0); w.__padOn = true; w.__pad.axes[1] = -1 })

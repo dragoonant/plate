@@ -1,450 +1,1319 @@
 {
- "$comment": "Items. A weapon's damage is per type; a move multiplies it. Plates: Integrity, Absorption per damage type (0-1), Hardness, weight, Poise. Spec sections 16-23.",
- "moves": {
-  "batonL1": {
-   "arc": "horizontal",
-   "windupSec": 0.22,
-   "activeSec": 0.08,
-   "recoverSec": 0.32,
-   "cancelSec": 0.12,
-   "stamina": 14,
-   "mult": 1.0,
-   "poise": 12,
-   "stance": 4,
-   "guardStamina": 16,
-   "reach": 1.5,
-   "arcDeg": 110,
-   "lunge": 0.5,
-   "parryable": true,
-   "hyper": 1
+  "$comment": "Items. A weapon's damage is per type; a move multiplies it. Plates: Integrity, Absorption per damage type (0-1), Hardness, weight, Poise. Spec sections 16-23.",
+  "moves": {
+    "batonL1": {
+      "arc": "horizontal",
+      "windupSec": 0.22,
+      "activeSec": 0.08,
+      "recoverSec": 0.32,
+      "cancelSec": 0.12,
+      "stamina": 14,
+      "mult": 1.0,
+      "poise": 12,
+      "stance": 4,
+      "guardStamina": 16,
+      "reach": 1.5,
+      "arcDeg": 110,
+      "lunge": 0.5,
+      "parryable": true,
+      "hyper": 1
+    },
+    "batonL2": {
+      "arc": "horizontal",
+      "windupSec": 0.18,
+      "activeSec": 0.08,
+      "recoverSec": 0.34,
+      "cancelSec": 0.12,
+      "stamina": 14,
+      "mult": 1.05,
+      "poise": 12,
+      "stance": 4,
+      "guardStamina": 16,
+      "reach": 1.5,
+      "arcDeg": 110,
+      "lunge": 0.5,
+      "parryable": true,
+      "hyper": 1
+    },
+    "batonL3": {
+      "arc": "overhead",
+      "windupSec": 0.28,
+      "activeSec": 0.1,
+      "recoverSec": 0.45,
+      "cancelSec": 0.2,
+      "stamina": 16,
+      "mult": 1.25,
+      "poise": 18,
+      "stance": 8,
+      "guardStamina": 22,
+      "reach": 1.5,
+      "arcDeg": 80,
+      "lunge": 0.6,
+      "parryable": true,
+      "hyper": 1
+    },
+    "batonH": {
+      "arc": "overhead",
+      "windupSec": 0.5,
+      "activeSec": 0.1,
+      "recoverSec": 0.5,
+      "cancelSec": 0.25,
+      "stamina": 26,
+      "mult": 1.7,
+      "poise": 30,
+      "stance": 18,
+      "guardStamina": 34,
+      "reach": 1.6,
+      "arcDeg": 70,
+      "lunge": 0.7,
+      "parryable": true,
+      "hyper": 1
+    },
+    "batonC": {
+      "arc": "thrust",
+      "windupSec": 0.2,
+      "activeSec": 0.1,
+      "recoverSec": 0.4,
+      "cancelSec": 0.2,
+      "stamina": 20,
+      "mult": 1.5,
+      "poise": 30,
+      "stance": 28,
+      "guardStamina": 30,
+      "reach": 1.6,
+      "arcDeg": 70,
+      "lunge": 0.6,
+      "parryable": true,
+      "hyper": 1
+    },
+    "batonCrit": {
+      "arc": "thrust",
+      "windupSec": 0.35,
+      "activeSec": 0.1,
+      "recoverSec": 0.6,
+      "cancelSec": 0.6,
+      "stamina": 0,
+      "mult": 1.0,
+      "poise": 40,
+      "stance": 0,
+      "guardStamina": 0,
+      "reach": 2.4,
+      "arcDeg": 360,
+      "lunge": 0,
+      "parryable": false,
+      "hyper": 1
+    },
+    "bladeL1": {
+      "arc": "horizontal",
+      "windupSec": 0.18,
+      "activeSec": 0.08,
+      "recoverSec": 0.26,
+      "cancelSec": 0.1,
+      "stamina": 11,
+      "mult": 1.0,
+      "poise": 6,
+      "stance": 2,
+      "guardStamina": 9,
+      "reach": 1.6,
+      "arcDeg": 120,
+      "lunge": 0.5,
+      "parryable": true,
+      "hyper": 1
+    },
+    "bladeL2": {
+      "arc": "horizontal",
+      "windupSec": 0.16,
+      "activeSec": 0.08,
+      "recoverSec": 0.28,
+      "cancelSec": 0.1,
+      "stamina": 11,
+      "mult": 1.0,
+      "poise": 6,
+      "stance": 2,
+      "guardStamina": 9,
+      "reach": 1.6,
+      "arcDeg": 120,
+      "lunge": 0.5,
+      "parryable": true,
+      "hyper": 1
+    },
+    "bladeL3": {
+      "arc": "thrust",
+      "windupSec": 0.22,
+      "activeSec": 0.1,
+      "recoverSec": 0.38,
+      "cancelSec": 0.16,
+      "stamina": 13,
+      "mult": 1.2,
+      "poise": 9,
+      "stance": 4,
+      "guardStamina": 12,
+      "reach": 1.8,
+      "arcDeg": 50,
+      "lunge": 0.7,
+      "parryable": true,
+      "hyper": 1
+    },
+    "bladeH": {
+      "arc": "thrust",
+      "windupSec": 0.42,
+      "activeSec": 0.1,
+      "recoverSec": 0.45,
+      "cancelSec": 0.22,
+      "stamina": 22,
+      "mult": 1.6,
+      "poise": 14,
+      "stance": 10,
+      "guardStamina": 18,
+      "reach": 1.9,
+      "arcDeg": 50,
+      "lunge": 1.0,
+      "parryable": true,
+      "hyper": 1
+    },
+    "bladeC": {
+      "arc": "horizontal",
+      "windupSec": 0.2,
+      "activeSec": 0.1,
+      "recoverSec": 0.36,
+      "cancelSec": 0.18,
+      "stamina": 18,
+      "mult": 1.4,
+      "poise": 16,
+      "stance": 20,
+      "guardStamina": 16,
+      "reach": 1.7,
+      "arcDeg": 120,
+      "lunge": 0.6,
+      "parryable": true,
+      "hyper": 1
+    },
+    "bladeCrit": {
+      "arc": "thrust",
+      "windupSec": 0.3,
+      "activeSec": 0.1,
+      "recoverSec": 0.55,
+      "cancelSec": 0.55,
+      "stamina": 0,
+      "mult": 1.0,
+      "poise": 30,
+      "stance": 0,
+      "guardStamina": 0,
+      "reach": 2.4,
+      "arcDeg": 360,
+      "lunge": 0,
+      "parryable": false,
+      "hyper": 1
+    },
+    "wSwing1": {
+      "arc": "horizontal",
+      "windupSec": 0.48,
+      "activeSec": 0.1,
+      "recoverSec": 0.5,
+      "cancelSec": 0.25,
+      "stamina": 12,
+      "mult": 1.0,
+      "poise": 14,
+      "stance": 0,
+      "guardStamina": 28,
+      "reach": 1.7,
+      "arcDeg": 110,
+      "lunge": 0.6,
+      "parryable": true,
+      "hyper": 1
+    },
+    "wSwing2": {
+      "arc": "horizontal",
+      "windupSec": 0.4,
+      "activeSec": 0.1,
+      "recoverSec": 0.75,
+      "cancelSec": 0.4,
+      "stamina": 12,
+      "mult": 1.1,
+      "poise": 14,
+      "stance": 0,
+      "guardStamina": 28,
+      "reach": 1.7,
+      "arcDeg": 110,
+      "lunge": 0.6,
+      "parryable": true,
+      "hyper": 1
+    },
+    "wOverhead": {
+      "arc": "overhead",
+      "windupSec": 0.9,
+      "activeSec": 0.12,
+      "recoverSec": 0.9,
+      "cancelSec": 0.5,
+      "stamina": 24,
+      "mult": 1.9,
+      "poise": 34,
+      "stance": 0,
+      "guardStamina": 60,
+      "reach": 1.8,
+      "arcDeg": 60,
+      "lunge": 0.8,
+      "parryable": true,
+      "hyper": 2
+    },
+    "wLunge": {
+      "arc": "thrust",
+      "windupSec": 0.7,
+      "activeSec": 0.15,
+      "recoverSec": 1.0,
+      "cancelSec": 0.6,
+      "stamina": 22,
+      "mult": 1.5,
+      "poise": 24,
+      "stance": 0,
+      "guardStamina": 40,
+      "reach": 1.9,
+      "arcDeg": 45,
+      "lunge": 3.2,
+      "parryable": true,
+      "hyper": 1
+    },
+    "maulL1": {
+      "arc": "overhead",
+      "windupSec": 0.42,
+      "activeSec": 0.1,
+      "recoverSec": 0.5,
+      "cancelSec": 0.24,
+      "stamina": 22,
+      "mult": 1.0,
+      "poise": 26,
+      "stance": 10,
+      "guardStamina": 30,
+      "reach": 1.8,
+      "arcDeg": 70,
+      "lunge": 0.6,
+      "parryable": true,
+      "hyper": 1
+    },
+    "maulL2": {
+      "arc": "sweep",
+      "windupSec": 0.38,
+      "activeSec": 0.12,
+      "recoverSec": 0.56,
+      "cancelSec": 0.28,
+      "stamina": 24,
+      "mult": 1.1,
+      "poise": 28,
+      "stance": 12,
+      "guardStamina": 32,
+      "reach": 1.9,
+      "arcDeg": 150,
+      "lunge": 0.5,
+      "parryable": true,
+      "hyper": 1
+    },
+    "maulH": {
+      "arc": "overhead",
+      "windupSec": 0.8,
+      "activeSec": 0.12,
+      "recoverSec": 0.75,
+      "cancelSec": 0.4,
+      "stamina": 36,
+      "mult": 1.8,
+      "poise": 55,
+      "stance": 30,
+      "guardStamina": 60,
+      "reach": 1.9,
+      "arcDeg": 60,
+      "lunge": 0.8,
+      "parryable": true,
+      "hyper": 2
+    },
+    "maulC": {
+      "arc": "thrust",
+      "windupSec": 0.3,
+      "activeSec": 0.1,
+      "recoverSec": 0.5,
+      "cancelSec": 0.25,
+      "stamina": 26,
+      "mult": 1.4,
+      "poise": 40,
+      "stance": 34,
+      "guardStamina": 40,
+      "reach": 1.8,
+      "arcDeg": 60,
+      "lunge": 0.6,
+      "parryable": true,
+      "hyper": 1
+    },
+    "maulCrit": {
+      "arc": "overhead",
+      "windupSec": 0.5,
+      "activeSec": 0.1,
+      "recoverSec": 0.7,
+      "cancelSec": 0.7,
+      "stamina": 0,
+      "mult": 1.0,
+      "poise": 60,
+      "stance": 0,
+      "guardStamina": 0,
+      "reach": 2.4,
+      "arcDeg": 360,
+      "lunge": 0,
+      "parryable": false,
+      "hyper": 1
+    },
+    "pipeSwing1": {
+      "arc": "horizontal",
+      "windupSec": 0.34,
+      "activeSec": 0.1,
+      "recoverSec": 0.5,
+      "cancelSec": 0.25,
+      "stamina": 10,
+      "mult": 1.0,
+      "poise": 8,
+      "stance": 0,
+      "guardStamina": 14,
+      "reach": 1.4,
+      "arcDeg": 110,
+      "lunge": 0.6,
+      "parryable": true,
+      "hyper": 1
+    },
+    "pipeSwing2": {
+      "arc": "overhead",
+      "windupSec": 0.3,
+      "activeSec": 0.1,
+      "recoverSec": 0.7,
+      "cancelSec": 0.35,
+      "stamina": 10,
+      "mult": 1.15,
+      "poise": 10,
+      "stance": 0,
+      "guardStamina": 16,
+      "reach": 1.4,
+      "arcDeg": 80,
+      "lunge": 0.6,
+      "parryable": true,
+      "hyper": 1
+    },
+    "pipeLeap": {
+      "arc": "overhead",
+      "windupSec": 0.55,
+      "activeSec": 0.12,
+      "recoverSec": 0.9,
+      "cancelSec": 0.5,
+      "stamina": 16,
+      "mult": 1.4,
+      "poise": 14,
+      "stance": 0,
+      "guardStamina": 22,
+      "reach": 1.5,
+      "arcDeg": 70,
+      "lunge": 2.6,
+      "parryable": true,
+      "hyper": 1
+    },
+    "poleThrust": {
+      "arc": "thrust",
+      "windupSec": 0.55,
+      "activeSec": 0.12,
+      "recoverSec": 0.7,
+      "cancelSec": 0.35,
+      "stamina": 14,
+      "mult": 1.0,
+      "poise": 16,
+      "stance": 0,
+      "guardStamina": 24,
+      "reach": 3.0,
+      "arcDeg": 30,
+      "lunge": 0.6,
+      "parryable": true,
+      "hyper": 1
+    },
+    "poleHook": {
+      "arc": "sweep",
+      "windupSec": 0.6,
+      "activeSec": 0.14,
+      "recoverSec": 0.8,
+      "cancelSec": 0.4,
+      "stamina": 16,
+      "mult": 0.9,
+      "poise": 22,
+      "stance": 0,
+      "guardStamina": 26,
+      "reach": 2.8,
+      "arcDeg": 100,
+      "lunge": 0.4,
+      "parryable": true,
+      "hyper": 1
+    },
+    "poleLunge": {
+      "arc": "thrust",
+      "windupSec": 0.8,
+      "activeSec": 0.15,
+      "recoverSec": 1.0,
+      "cancelSec": 0.6,
+      "stamina": 22,
+      "mult": 1.5,
+      "poise": 26,
+      "stance": 0,
+      "guardStamina": 40,
+      "reach": 3.2,
+      "arcDeg": 28,
+      "lunge": 2.6,
+      "parryable": true,
+      "hyper": 1
+    },
+    "brSwing": {
+      "arc": "horizontal",
+      "windupSec": 0.7,
+      "activeSec": 0.12,
+      "recoverSec": 0.9,
+      "cancelSec": 0.45,
+      "stamina": 18,
+      "mult": 1.0,
+      "poise": 30,
+      "stance": 0,
+      "guardStamina": 45,
+      "reach": 2.0,
+      "arcDeg": 130,
+      "lunge": 0.5,
+      "parryable": true,
+      "hyper": 2
+    },
+    "brOverhead": {
+      "arc": "overhead",
+      "windupSec": 1.05,
+      "activeSec": 0.14,
+      "recoverSec": 1.1,
+      "cancelSec": 0.6,
+      "stamina": 28,
+      "mult": 1.6,
+      "poise": 50,
+      "stance": 0,
+      "guardStamina": 70,
+      "reach": 2.0,
+      "arcDeg": 60,
+      "lunge": 0.7,
+      "parryable": true,
+      "hyper": 3
+    },
+    "brBash": {
+      "arc": "thrust",
+      "windupSec": 0.5,
+      "activeSec": 0.12,
+      "recoverSec": 0.8,
+      "cancelSec": 0.4,
+      "stamina": 16,
+      "mult": 0.5,
+      "poise": 40,
+      "stance": 0,
+      "guardStamina": 50,
+      "reach": 1.5,
+      "arcDeg": 70,
+      "lunge": 1.4,
+      "parryable": false,
+      "hyper": 2
+    },
+    "bite": {
+      "arc": "sweep",
+      "windupSec": 0.32,
+      "activeSec": 0.1,
+      "recoverSec": 0.55,
+      "cancelSec": 0.3,
+      "stamina": 8,
+      "mult": 1.0,
+      "poise": 10,
+      "stance": 0,
+      "guardStamina": 14,
+      "reach": 1.3,
+      "arcDeg": 80,
+      "lunge": 0.8,
+      "parryable": true,
+      "hyper": 1
+    },
+    "pounce": {
+      "arc": "sweep",
+      "windupSec": 0.5,
+      "activeSec": 0.14,
+      "recoverSec": 0.9,
+      "cancelSec": 0.5,
+      "stamina": 14,
+      "mult": 1.5,
+      "poise": 20,
+      "stance": 0,
+      "guardStamina": 24,
+      "reach": 1.4,
+      "arcDeg": 70,
+      "lunge": 3.4,
+      "parryable": true,
+      "hyper": 1
+    },
+    "bolt": {
+      "arc": "thrust",
+      "windupSec": 0.05,
+      "activeSec": 0.1,
+      "recoverSec": 0.1,
+      "cancelSec": 0.1,
+      "stamina": 0,
+      "mult": 1.0,
+      "poise": 14,
+      "stance": 0,
+      "guardStamina": 30,
+      "reach": 0.3,
+      "arcDeg": 360,
+      "lunge": 0,
+      "parryable": false,
+      "hyper": 1
+    },
+    "knifeStab": {
+      "arc": "thrust",
+      "windupSec": 0.36,
+      "activeSec": 0.1,
+      "recoverSec": 0.6,
+      "cancelSec": 0.3,
+      "stamina": 10,
+      "mult": 1.0,
+      "poise": 8,
+      "stance": 0,
+      "guardStamina": 12,
+      "reach": 1.4,
+      "arcDeg": 50,
+      "lunge": 0.6,
+      "parryable": true,
+      "hyper": 1
+    },
+    "vossCut1": {
+      "arc": "horizontal",
+      "windupSec": 0.5,
+      "activeSec": 0.1,
+      "recoverSec": 0.45,
+      "cancelSec": 0.25,
+      "stamina": 12,
+      "mult": 1.0,
+      "poise": 20,
+      "stance": 0,
+      "guardStamina": 30,
+      "reach": 2.1,
+      "arcDeg": 130,
+      "lunge": 0.8,
+      "parryable": true,
+      "hyper": 1
+    },
+    "vossCut2": {
+      "arc": "horizontal",
+      "windupSec": 0.36,
+      "activeSec": 0.1,
+      "recoverSec": 0.5,
+      "cancelSec": 0.25,
+      "stamina": 12,
+      "mult": 1.05,
+      "poise": 20,
+      "stance": 0,
+      "guardStamina": 30,
+      "reach": 2.1,
+      "arcDeg": 130,
+      "lunge": 0.8,
+      "parryable": true,
+      "hyper": 1
+    },
+    "vossCut3": {
+      "arc": "thrust",
+      "windupSec": 0.42,
+      "activeSec": 0.12,
+      "recoverSec": 0.8,
+      "cancelSec": 0.4,
+      "stamina": 14,
+      "mult": 1.3,
+      "poise": 26,
+      "stance": 0,
+      "guardStamina": 36,
+      "reach": 2.3,
+      "arcDeg": 50,
+      "lunge": 1.2,
+      "parryable": true,
+      "hyper": 1
+    },
+    "vossCleave": {
+      "arc": "overhead",
+      "windupSec": 0.95,
+      "activeSec": 0.14,
+      "recoverSec": 1.0,
+      "cancelSec": 0.55,
+      "stamina": 26,
+      "mult": 1.9,
+      "poise": 48,
+      "stance": 0,
+      "guardStamina": 70,
+      "reach": 2.2,
+      "arcDeg": 70,
+      "lunge": 1.0,
+      "parryable": true,
+      "hyper": 3
+    },
+    "vossCharge": {
+      "arc": "thrust",
+      "windupSec": 0.85,
+      "activeSec": 0.18,
+      "recoverSec": 1.1,
+      "cancelSec": 0.6,
+      "stamina": 24,
+      "mult": 1.6,
+      "poise": 36,
+      "stance": 0,
+      "guardStamina": 55,
+      "reach": 2.2,
+      "arcDeg": 45,
+      "lunge": 4.5,
+      "parryable": true,
+      "hyper": 2
+    }
   },
-  "batonL2": {
-   "arc": "horizontal",
-   "windupSec": 0.18,
-   "activeSec": 0.08,
-   "recoverSec": 0.34,
-   "cancelSec": 0.12,
-   "stamina": 14,
-   "mult": 1.05,
-   "poise": 12,
-   "stance": 4,
-   "guardStamina": 16,
-   "reach": 1.5,
-   "arcDeg": 110,
-   "lunge": 0.5,
-   "parryable": true,
-   "hyper": 1
+  "weapons": {
+    "baton": {
+      "name": "Duty baton",
+      "cls": "Baton",
+      "damage": {
+        "blunt": 24
+      },
+      "crit": 1.2,
+      "weight": 2,
+      "light": [
+        "batonL1",
+        "batonL2",
+        "batonL3"
+      ],
+      "heavy": "batonH",
+      "counter": "batonC",
+      "critMove": "batonCrit",
+      "scale": {
+        "might": "D",
+        "finesse": "D"
+      }
+    },
+    "blade": {
+      "name": "Proctor's blade",
+      "cls": "Blade",
+      "damage": {
+        "slash": 22,
+        "pierce": 6
+      },
+      "crit": 1.5,
+      "weight": 2,
+      "light": [
+        "bladeL1",
+        "bladeL2",
+        "bladeL3"
+      ],
+      "heavy": "bladeH",
+      "counter": "bladeC",
+      "critMove": "bladeCrit",
+      "scale": {
+        "finesse": "C",
+        "instinct": "E"
+      }
+    },
+    "wardenBaton": {
+      "name": "Riot baton",
+      "cls": "Baton",
+      "damage": {
+        "blunt": 34
+      },
+      "crit": 1.0,
+      "weight": 2,
+      "light": [
+        "wSwing1",
+        "wSwing2"
+      ],
+      "heavy": "wOverhead",
+      "counter": "wOverhead",
+      "critMove": "wOverhead"
+    },
+    "maul": {
+      "name": "Breaching maul",
+      "cls": "Maul",
+      "damage": {
+        "blunt": 40
+      },
+      "crit": 1.1,
+      "weight": 6,
+      "light": [
+        "maulL1",
+        "maulL2"
+      ],
+      "heavy": "maulH",
+      "counter": "maulC",
+      "critMove": "maulCrit",
+      "guard": {
+        "name": "Maul haft",
+        "absorb": {
+          "blunt": 0.7,
+          "slash": 0.75,
+          "pierce": 0.6
+        },
+        "stability": 38,
+        "parryWindowSec": 0.09,
+        "weight": 0
+      },
+      "scale": {
+        "might": "B"
+      }
+    },
+    "pipe": {
+      "name": "Length of pipe",
+      "cls": "Baton",
+      "damage": {
+        "blunt": 16
+      },
+      "crit": 1.0,
+      "weight": 2,
+      "light": [
+        "pipeSwing1",
+        "pipeSwing2"
+      ],
+      "heavy": "pipeLeap",
+      "counter": "pipeLeap",
+      "critMove": "pipeLeap"
+    },
+    "catchPole": {
+      "name": "Catch-pole",
+      "cls": "Pole",
+      "damage": {
+        "pierce": 22,
+        "blunt": 6
+      },
+      "crit": 1.0,
+      "weight": 2,
+      "light": [
+        "poleThrust",
+        "poleHook"
+      ],
+      "heavy": "poleLunge",
+      "counter": "poleLunge",
+      "critMove": "poleLunge"
+    },
+    "breacherMaul": {
+      "name": "Breacher maul",
+      "cls": "Maul",
+      "damage": {
+        "blunt": 44
+      },
+      "crit": 1.0,
+      "weight": 6,
+      "light": [
+        "brSwing"
+      ],
+      "heavy": "brOverhead",
+      "counter": "brOverhead",
+      "critMove": "brOverhead"
+    },
+    "houndJaws": {
+      "name": "Jaws",
+      "cls": "Jaws",
+      "damage": {
+        "slash": 14,
+        "pierce": 8
+      },
+      "crit": 1.0,
+      "weight": 2,
+      "light": [
+        "bite"
+      ],
+      "heavy": "pounce",
+      "counter": "pounce",
+      "critMove": "pounce"
+    },
+    "boltThrower": {
+      "name": "Bolt thrower",
+      "cls": "Thrower",
+      "damage": {
+        "pierce": 30
+      },
+      "crit": 1.0,
+      "weight": 2,
+      "light": [
+        "knifeStab"
+      ],
+      "heavy": "knifeStab",
+      "counter": "knifeStab",
+      "critMove": "knifeStab"
+    },
+    "knife": {
+      "name": "Trench knife",
+      "cls": "Blade",
+      "damage": {
+        "pierce": 14,
+        "slash": 6
+      },
+      "crit": 1.0,
+      "weight": 2,
+      "light": [
+        "knifeStab"
+      ],
+      "heavy": "knifeStab",
+      "counter": "knifeStab",
+      "critMove": "knifeStab"
+    },
+    "vossSabre": {
+      "name": "Sergeant's sabre",
+      "cls": "Blade",
+      "damage": {
+        "slash": 22,
+        "pierce": 5
+      },
+      "crit": 1.0,
+      "weight": 3,
+      "light": [
+        "vossCut1",
+        "vossCut2",
+        "vossCut3"
+      ],
+      "heavy": "vossCleave",
+      "counter": "vossCleave",
+      "critMove": "vossCleave"
+    },
+    "wallTruncheon": {
+      "name": "Wall truncheon",
+      "cls": "Baton",
+      "damage": {
+        "blunt": 12
+      },
+      "crit": 1.0,
+      "weight": 2,
+      "light": [
+        "wSwing1",
+        "wSwing2"
+      ],
+      "heavy": "wOverhead",
+      "counter": "wOverhead",
+      "critMove": "wOverhead"
+    }
   },
-  "batonL3": {
-   "arc": "overhead",
-   "windupSec": 0.28,
-   "activeSec": 0.1,
-   "recoverSec": 0.45,
-   "cancelSec": 0.2,
-   "stamina": 16,
-   "mult": 1.25,
-   "poise": 18,
-   "stance": 8,
-   "guardStamina": 22,
-   "reach": 1.5,
-   "arcDeg": 80,
-   "lunge": 0.6,
-   "parryable": true,
-   "hyper": 1
+  "shields": {
+    "dutyShield": {
+      "name": "Duty shield",
+      "absorb": {
+        "blunt": 0.9,
+        "slash": 1.0,
+        "pierce": 0.8
+      },
+      "stability": 55,
+      "parryWindowSec": 0.14,
+      "weight": 4
+    },
+    "towerShield": {
+      "name": "Tower shield",
+      "absorb": {
+        "blunt": 0.95,
+        "slash": 1.0,
+        "pierce": 0.95
+      },
+      "stability": 78,
+      "parryWindowSec": 0.08,
+      "weight": 9
+    },
+    "sergeantShield": {
+      "name": "Sergeant's shield",
+      "absorb": {
+        "blunt": 0.9,
+        "slash": 1.0,
+        "pierce": 0.9
+      },
+      "stability": 65,
+      "parryWindowSec": 0.12,
+      "weight": 5
+    }
   },
-  "batonH": {
-   "arc": "overhead",
-   "windupSec": 0.5,
-   "activeSec": 0.1,
-   "recoverSec": 0.5,
-   "cancelSec": 0.25,
-   "stamina": 26,
-   "mult": 1.7,
-   "poise": 30,
-   "stance": 18,
-   "guardStamina": 34,
-   "reach": 1.6,
-   "arcDeg": 70,
-   "lunge": 0.7,
-   "parryable": true,
-   "hyper": 1
+  "plates": {
+    "lineHelm": {
+      "name": "Line helm",
+      "zone": "head",
+      "integrity": 55,
+      "absorb": {
+        "blunt": 0.7,
+        "slash": 0.9,
+        "pierce": 0.65
+      },
+      "hardness": 4,
+      "weight": 4,
+      "poise": 3
+    },
+    "lineCuirass": {
+      "name": "Line cuirass",
+      "zone": "torso",
+      "integrity": 110,
+      "absorb": {
+        "blunt": 0.75,
+        "slash": 0.92,
+        "pierce": 0.7
+      },
+      "hardness": 6,
+      "weight": 9,
+      "poise": 8
+    },
+    "lineLeadBrace": {
+      "name": "Line brace (lead)",
+      "zone": "leadArm",
+      "integrity": 50,
+      "absorb": {
+        "blunt": 0.65,
+        "slash": 0.88,
+        "pierce": 0.6
+      },
+      "hardness": 3,
+      "weight": 3.5,
+      "poise": 2
+    },
+    "lineOffBrace": {
+      "name": "Line brace (off)",
+      "zone": "offArm",
+      "integrity": 50,
+      "absorb": {
+        "blunt": 0.65,
+        "slash": 0.88,
+        "pierce": 0.6
+      },
+      "hardness": 3,
+      "weight": 3.5,
+      "poise": 2
+    },
+    "lineGreaves": {
+      "name": "Line greaves",
+      "zone": "legs",
+      "integrity": 80,
+      "absorb": {
+        "blunt": 0.7,
+        "slash": 0.9,
+        "pierce": 0.65
+      },
+      "hardness": 5,
+      "weight": 6,
+      "poise": 5
+    },
+    "scoutHelm": {
+      "name": "Scout helm",
+      "zone": "head",
+      "integrity": 36,
+      "absorb": {
+        "blunt": 0.55,
+        "slash": 0.85,
+        "pierce": 0.5
+      },
+      "hardness": 2,
+      "weight": 2,
+      "poise": 1,
+      "tint": "#8d8f86"
+    },
+    "scoutVest": {
+      "name": "Scout vest",
+      "zone": "torso",
+      "integrity": 70,
+      "absorb": {
+        "blunt": 0.6,
+        "slash": 0.88,
+        "pierce": 0.55
+      },
+      "hardness": 3,
+      "weight": 5,
+      "poise": 4,
+      "tint": "#8d8f86"
+    },
+    "scoutGreaves": {
+      "name": "Scout greaves",
+      "zone": "legs",
+      "integrity": 50,
+      "absorb": {
+        "blunt": 0.55,
+        "slash": 0.85,
+        "pierce": 0.5
+      },
+      "hardness": 2,
+      "weight": 3,
+      "poise": 2,
+      "tint": "#8d8f86"
+    },
+    "breachHelm": {
+      "name": "Breach helm",
+      "zone": "head",
+      "integrity": 80,
+      "absorb": {
+        "blunt": 0.8,
+        "slash": 0.95,
+        "pierce": 0.78
+      },
+      "hardness": 7,
+      "weight": 6,
+      "poise": 5,
+      "tint": "#5e6066"
+    },
+    "breachCuirass": {
+      "name": "Breach cuirass",
+      "zone": "torso",
+      "integrity": 160,
+      "absorb": {
+        "blunt": 0.85,
+        "slash": 0.96,
+        "pierce": 0.82
+      },
+      "hardness": 9,
+      "weight": 13,
+      "poise": 12,
+      "tint": "#5e6066"
+    },
+    "breachLeadBrace": {
+      "name": "Breach brace (lead)",
+      "zone": "leadArm",
+      "integrity": 75,
+      "absorb": {
+        "blunt": 0.75,
+        "slash": 0.92,
+        "pierce": 0.72
+      },
+      "hardness": 5,
+      "weight": 5,
+      "poise": 3,
+      "tint": "#5e6066"
+    },
+    "breachOffBrace": {
+      "name": "Breach brace (off)",
+      "zone": "offArm",
+      "integrity": 75,
+      "absorb": {
+        "blunt": 0.75,
+        "slash": 0.92,
+        "pierce": 0.72
+      },
+      "hardness": 5,
+      "weight": 5,
+      "poise": 3,
+      "tint": "#5e6066"
+    },
+    "breachGreaves": {
+      "name": "Breach greaves",
+      "zone": "legs",
+      "integrity": 115,
+      "absorb": {
+        "blunt": 0.8,
+        "slash": 0.94,
+        "pierce": 0.76
+      },
+      "hardness": 7,
+      "weight": 9,
+      "poise": 8,
+      "tint": "#5e6066"
+    },
+    "houndSkull": {
+      "name": "Skull plate",
+      "zone": "head",
+      "integrity": 40,
+      "absorb": {
+        "blunt": 0.7,
+        "slash": 0.9,
+        "pierce": 0.6
+      },
+      "hardness": 3,
+      "weight": 2,
+      "poise": 2,
+      "unwearable": true,
+      "tint": "#77706a"
+    },
+    "vossHelm": {
+      "name": "Sergeant's helm",
+      "zone": "head",
+      "integrity": 95,
+      "absorb": {
+        "blunt": 0.8,
+        "slash": 0.95,
+        "pierce": 0.78
+      },
+      "hardness": 7,
+      "weight": 5,
+      "poise": 5,
+      "tint": "#7a2f28"
+    },
+    "vossCuirass": {
+      "name": "Sergeant's cuirass",
+      "zone": "torso",
+      "integrity": 190,
+      "absorb": {
+        "blunt": 0.84,
+        "slash": 0.96,
+        "pierce": 0.82
+      },
+      "hardness": 9,
+      "weight": 11,
+      "poise": 12,
+      "tint": "#7a2f28"
+    },
+    "vossLeadBrace": {
+      "name": "Sergeant's brace (lead)",
+      "zone": "leadArm",
+      "integrity": 85,
+      "absorb": {
+        "blunt": 0.75,
+        "slash": 0.92,
+        "pierce": 0.72
+      },
+      "hardness": 5,
+      "weight": 4,
+      "poise": 3,
+      "tint": "#7a2f28"
+    },
+    "vossOffBrace": {
+      "name": "Sergeant's brace (off)",
+      "zone": "offArm",
+      "integrity": 85,
+      "absorb": {
+        "blunt": 0.75,
+        "slash": 0.92,
+        "pierce": 0.72
+      },
+      "hardness": 5,
+      "weight": 4,
+      "poise": 3,
+      "tint": "#7a2f28"
+    },
+    "vossGreaves": {
+      "name": "Sergeant's greaves",
+      "zone": "legs",
+      "integrity": 130,
+      "absorb": {
+        "blunt": 0.8,
+        "slash": 0.94,
+        "pierce": 0.76
+      },
+      "hardness": 7,
+      "weight": 8,
+      "poise": 8,
+      "tint": "#7a2f28"
+    }
   },
-  "batonC": {
-   "arc": "thrust",
-   "windupSec": 0.2,
-   "activeSec": 0.1,
-   "recoverSec": 0.4,
-   "cancelSec": 0.2,
-   "stamina": 20,
-   "mult": 1.5,
-   "poise": 30,
-   "stance": 28,
-   "guardStamina": 30,
-   "reach": 1.6,
-   "arcDeg": 70,
-   "lunge": 0.6,
-   "parryable": true,
-   "hyper": 1
-  },
-  "batonCrit": {
-   "arc": "thrust",
-   "windupSec": 0.35,
-   "activeSec": 0.1,
-   "recoverSec": 0.6,
-   "cancelSec": 0.6,
-   "stamina": 0,
-   "mult": 1.0,
-   "poise": 40,
-   "stance": 0,
-   "guardStamina": 0,
-   "reach": 2.4,
-   "arcDeg": 360,
-   "lunge": 0,
-   "parryable": false,
-   "hyper": 1
-  },
-  "bladeL1": {
-   "arc": "horizontal",
-   "windupSec": 0.18,
-   "activeSec": 0.08,
-   "recoverSec": 0.26,
-   "cancelSec": 0.1,
-   "stamina": 11,
-   "mult": 1.0,
-   "poise": 6,
-   "stance": 2,
-   "guardStamina": 9,
-   "reach": 1.6,
-   "arcDeg": 120,
-   "lunge": 0.5,
-   "parryable": true,
-   "hyper": 1
-  },
-  "bladeL2": {
-   "arc": "horizontal",
-   "windupSec": 0.16,
-   "activeSec": 0.08,
-   "recoverSec": 0.28,
-   "cancelSec": 0.1,
-   "stamina": 11,
-   "mult": 1.0,
-   "poise": 6,
-   "stance": 2,
-   "guardStamina": 9,
-   "reach": 1.6,
-   "arcDeg": 120,
-   "lunge": 0.5,
-   "parryable": true,
-   "hyper": 1
-  },
-  "bladeL3": {
-   "arc": "thrust",
-   "windupSec": 0.22,
-   "activeSec": 0.1,
-   "recoverSec": 0.38,
-   "cancelSec": 0.16,
-   "stamina": 13,
-   "mult": 1.2,
-   "poise": 9,
-   "stance": 4,
-   "guardStamina": 12,
-   "reach": 1.8,
-   "arcDeg": 50,
-   "lunge": 0.7,
-   "parryable": true,
-   "hyper": 1
-  },
-  "bladeH": {
-   "arc": "thrust",
-   "windupSec": 0.42,
-   "activeSec": 0.1,
-   "recoverSec": 0.45,
-   "cancelSec": 0.22,
-   "stamina": 22,
-   "mult": 1.6,
-   "poise": 14,
-   "stance": 10,
-   "guardStamina": 18,
-   "reach": 1.9,
-   "arcDeg": 50,
-   "lunge": 1.0,
-   "parryable": true,
-   "hyper": 1
-  },
-  "bladeC": {
-   "arc": "horizontal",
-   "windupSec": 0.2,
-   "activeSec": 0.1,
-   "recoverSec": 0.36,
-   "cancelSec": 0.18,
-   "stamina": 18,
-   "mult": 1.4,
-   "poise": 16,
-   "stance": 20,
-   "guardStamina": 16,
-   "reach": 1.7,
-   "arcDeg": 120,
-   "lunge": 0.6,
-   "parryable": true,
-   "hyper": 1
-  },
-  "bladeCrit": {
-   "arc": "thrust",
-   "windupSec": 0.3,
-   "activeSec": 0.1,
-   "recoverSec": 0.55,
-   "cancelSec": 0.55,
-   "stamina": 0,
-   "mult": 1.0,
-   "poise": 30,
-   "stance": 0,
-   "guardStamina": 0,
-   "reach": 2.4,
-   "arcDeg": 360,
-   "lunge": 0,
-   "parryable": false,
-   "hyper": 1
-  },
-  "wSwing1": {
-   "arc": "horizontal",
-   "windupSec": 0.48,
-   "activeSec": 0.1,
-   "recoverSec": 0.5,
-   "cancelSec": 0.25,
-   "stamina": 12,
-   "mult": 1.0,
-   "poise": 14,
-   "stance": 0,
-   "guardStamina": 28,
-   "reach": 1.7,
-   "arcDeg": 110,
-   "lunge": 0.6,
-   "parryable": true,
-   "hyper": 1
-  },
-  "wSwing2": {
-   "arc": "horizontal",
-   "windupSec": 0.4,
-   "activeSec": 0.1,
-   "recoverSec": 0.75,
-   "cancelSec": 0.4,
-   "stamina": 12,
-   "mult": 1.1,
-   "poise": 14,
-   "stance": 0,
-   "guardStamina": 28,
-   "reach": 1.7,
-   "arcDeg": 110,
-   "lunge": 0.6,
-   "parryable": true,
-   "hyper": 1
-  },
-  "wOverhead": {
-   "arc": "overhead",
-   "windupSec": 0.9,
-   "activeSec": 0.12,
-   "recoverSec": 0.9,
-   "cancelSec": 0.5,
-   "stamina": 24,
-   "mult": 1.9,
-   "poise": 34,
-   "stance": 0,
-   "guardStamina": 60,
-   "reach": 1.8,
-   "arcDeg": 60,
-   "lunge": 0.8,
-   "parryable": true,
-   "hyper": 2
-  },
-  "wLunge": {
-   "arc": "thrust",
-   "windupSec": 0.7,
-   "activeSec": 0.15,
-   "recoverSec": 1.0,
-   "cancelSec": 0.6,
-   "stamina": 22,
-   "mult": 1.5,
-   "poise": 24,
-   "stance": 0,
-   "guardStamina": 40,
-   "reach": 1.9,
-   "arcDeg": 45,
-   "lunge": 3.2,
-   "parryable": true,
-   "hyper": 1
+  "kits": {
+    "lineWarden": {
+      "weapons": [
+        "baton",
+        "blade",
+        "maul"
+      ],
+      "shield": "dutyShield",
+      "plates": {
+        "head": "lineHelm",
+        "torso": "lineCuirass",
+        "leadArm": "lineLeadBrace",
+        "offArm": "lineOffBrace",
+        "legs": "lineGreaves"
+      }
+    },
+    "warden": {
+      "weapons": [
+        "wardenBaton"
+      ],
+      "shield": "dutyShield",
+      "plates": {
+        "head": "lineHelm",
+        "torso": "lineCuirass",
+        "leadArm": "lineLeadBrace",
+        "offArm": "lineOffBrace",
+        "legs": "lineGreaves"
+      }
+    },
+    "dummy": {
+      "weapons": [],
+      "shield": null,
+      "plates": {
+        "head": "lineHelm",
+        "torso": "lineCuirass",
+        "leadArm": "lineLeadBrace",
+        "offArm": "lineOffBrace",
+        "legs": "lineGreaves"
+      }
+    },
+    "scavenger": {
+      "weapons": [
+        "pipe"
+      ],
+      "shield": null,
+      "plates": {
+        "head": null,
+        "torso": null,
+        "leadArm": null,
+        "offArm": null,
+        "legs": null
+      }
+    },
+    "catchpole": {
+      "weapons": [
+        "catchPole"
+      ],
+      "shield": null,
+      "plates": {
+        "head": "scoutHelm",
+        "torso": "scoutVest",
+        "leadArm": null,
+        "offArm": null,
+        "legs": "scoutGreaves"
+      }
+    },
+    "breacher": {
+      "weapons": [
+        "breacherMaul"
+      ],
+      "shield": "towerShield",
+      "plates": {
+        "head": "breachHelm",
+        "torso": "breachCuirass",
+        "leadArm": "breachLeadBrace",
+        "offArm": "breachOffBrace",
+        "legs": "breachGreaves"
+      }
+    },
+    "hound": {
+      "weapons": [
+        "houndJaws"
+      ],
+      "shield": null,
+      "plates": {
+        "head": "houndSkull",
+        "torso": null,
+        "leadArm": null,
+        "offArm": null,
+        "legs": null
+      }
+    },
+    "marksman": {
+      "weapons": [
+        "knife"
+      ],
+      "shield": null,
+      "plates": {
+        "head": "scoutHelm",
+        "torso": "scoutVest",
+        "leadArm": null,
+        "offArm": null,
+        "legs": null
+      }
+    },
+    "voss": {
+      "weapons": [
+        "vossSabre"
+      ],
+      "shield": "sergeantShield",
+      "plates": {
+        "head": "vossHelm",
+        "torso": "vossCuirass",
+        "leadArm": "vossLeadBrace",
+        "offArm": "vossOffBrace",
+        "legs": "vossGreaves"
+      }
+    },
+    "bearer": {
+      "weapons": [
+        "wallTruncheon"
+      ],
+      "shield": "towerShield",
+      "plates": {
+        "head": "lineHelm",
+        "torso": "lineCuirass",
+        "leadArm": "lineLeadBrace",
+        "offArm": "lineOffBrace",
+        "legs": "lineGreaves"
+      }
+    }
   }
- },
- "weapons": {
-  "baton": {
-   "name": "Duty baton",
-   "cls": "Baton",
-   "damage": {
-    "blunt": 24
-   },
-   "crit": 1.2,
-   "weight": 2,
-   "light": [
-    "batonL1",
-    "batonL2",
-    "batonL3"
-   ],
-   "heavy": "batonH",
-   "counter": "batonC",
-   "critMove": "batonCrit"
-  },
-  "blade": {
-   "name": "Proctor's blade",
-   "cls": "Blade",
-   "damage": {
-    "slash": 22,
-    "pierce": 6
-   },
-   "crit": 1.5,
-   "weight": 2,
-   "light": [
-    "bladeL1",
-    "bladeL2",
-    "bladeL3"
-   ],
-   "heavy": "bladeH",
-   "counter": "bladeC",
-   "critMove": "bladeCrit"
-  },
-  "wardenBaton": {
-   "name": "Riot baton",
-   "cls": "Baton",
-   "damage": {
-    "blunt": 34
-   },
-   "crit": 1.0,
-   "weight": 2,
-   "light": [
-    "wSwing1",
-    "wSwing2"
-   ],
-   "heavy": "wOverhead",
-   "counter": "wOverhead",
-   "critMove": "wOverhead"
-  }
- },
- "shields": {
-  "dutyShield": {
-   "name": "Duty shield",
-   "absorb": {
-    "blunt": 0.9,
-    "slash": 1.0,
-    "pierce": 0.8
-   },
-   "stability": 55,
-   "parryWindowSec": 0.14,
-   "weight": 4
-  }
- },
- "plates": {
-  "lineHelm": {
-   "name": "Line helm",
-   "zone": "head",
-   "integrity": 55,
-   "absorb": {
-    "blunt": 0.7,
-    "slash": 0.9,
-    "pierce": 0.65
-   },
-   "hardness": 4,
-   "weight": 4,
-   "poise": 3
-  },
-  "lineCuirass": {
-   "name": "Line cuirass",
-   "zone": "torso",
-   "integrity": 110,
-   "absorb": {
-    "blunt": 0.75,
-    "slash": 0.92,
-    "pierce": 0.7
-   },
-   "hardness": 6,
-   "weight": 9,
-   "poise": 8
-  },
-  "lineLeadBrace": {
-   "name": "Line brace (lead)",
-   "zone": "leadArm",
-   "integrity": 50,
-   "absorb": {
-    "blunt": 0.65,
-    "slash": 0.88,
-    "pierce": 0.6
-   },
-   "hardness": 3,
-   "weight": 3.5,
-   "poise": 2
-  },
-  "lineOffBrace": {
-   "name": "Line brace (off)",
-   "zone": "offArm",
-   "integrity": 50,
-   "absorb": {
-    "blunt": 0.65,
-    "slash": 0.88,
-    "pierce": 0.6
-   },
-   "hardness": 3,
-   "weight": 3.5,
-   "poise": 2
-  },
-  "lineGreaves": {
-   "name": "Line greaves",
-   "zone": "legs",
-   "integrity": 80,
-   "absorb": {
-    "blunt": 0.7,
-    "slash": 0.9,
-    "pierce": 0.65
-   },
-   "hardness": 5,
-   "weight": 6,
-   "poise": 5
-  }
- },
- "kits": {
-  "lineWarden": {
-   "weapons": [
-    "baton",
-    "blade"
-   ],
-   "shield": "dutyShield",
-   "plates": {
-    "head": "lineHelm",
-    "torso": "lineCuirass",
-    "leadArm": "lineLeadBrace",
-    "offArm": "lineOffBrace",
-    "legs": "lineGreaves"
-   }
-  },
-  "warden": {
-   "weapons": [
-    "wardenBaton"
-   ],
-   "shield": "dutyShield",
-   "plates": {
-    "head": "lineHelm",
-    "torso": "lineCuirass",
-    "leadArm": "lineLeadBrace",
-    "offArm": "lineOffBrace",
-    "legs": "lineGreaves"
-   }
-  },
-  "dummy": {
-   "weapons": [],
-   "shield": null,
-   "plates": {
-    "head": "lineHelm",
-    "torso": "lineCuirass",
-    "leadArm": "lineLeadBrace",
-    "offArm": "lineOffBrace",
-    "legs": "lineGreaves"
-   }
-  }
- }
 }

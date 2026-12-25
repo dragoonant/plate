@@ -1,0 +1,469 @@
+{
+  "$comment": "Every sound the game can play. Generated locally by tools/audio/gen-audio.mjs with Audio Studio; an entry plays only when enabled. See docs/sounds for the listening page.",
+  "sounds": [
+    {
+      "id": "swing-light",
+      "files": [
+        "audio/sfx/swing-light-1.mp3",
+        "audio/sfx/swing-light-2.mp3",
+        "audio/sfx/swing-light-3.mp3"
+      ],
+      "event": "swing, light",
+      "enabled": true,
+      "gain": 0.5,
+      "seconds": 1,
+      "prompt": "a single fast whoosh of a steel baton swung through the air, short and tight, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "swing-heavy",
+      "files": [
+        "audio/sfx/swing-heavy-1.mp3",
+        "audio/sfx/swing-heavy-2.mp3"
+      ],
+      "event": "swing, heavy",
+      "enabled": true,
+      "gain": 0.6,
+      "seconds": 2,
+      "prompt": "a single slow heavy whoosh of a large steel hammer swung through the air, deep and weighty, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "hit-plate",
+      "files": [
+        "audio/sfx/hit-plate-1.mp3",
+        "audio/sfx/hit-plate-2.mp3",
+        "audio/sfx/hit-plate-3.mp3"
+      ],
+      "event": "hit on a plate",
+      "enabled": true,
+      "gain": 0.8,
+      "seconds": 1,
+      "prompt": "a single hard blow of a steel baton on thick painted steel armour plate, a loud dull clang with a short ring, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "hit-flesh",
+      "files": [
+        "audio/sfx/hit-flesh-1.mp3",
+        "audio/sfx/hit-flesh-2.mp3",
+        "audio/sfx/hit-flesh-3.mp3"
+      ],
+      "event": "hit on a bare zone",
+      "enabled": true,
+      "gain": 0.8,
+      "seconds": 1,
+      "prompt": "a single heavy thud of a steel baton hitting a padded cloth body, dull and meaty, no ring, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "hit-cut",
+      "files": [
+        "audio/sfx/hit-cut-1.mp3",
+        "audio/sfx/hit-cut-2.mp3"
+      ],
+      "event": "blade hit on a bare zone",
+      "enabled": true,
+      "gain": 0.8,
+      "seconds": 1,
+      "prompt": "a single sharp slicing cut of a steel blade through thick padded cloth, a quick tearing slash, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "block",
+      "files": [
+        "audio/sfx/block-1.mp3",
+        "audio/sfx/block-2.mp3",
+        "audio/sfx/block-3.mp3"
+      ],
+      "event": "blocked hit",
+      "enabled": true,
+      "gain": 0.75,
+      "seconds": 1,
+      "prompt": "a single blow of a steel baton stopped by a heavy steel riot shield, a flat loud bang with a low rattle, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "parry",
+      "files": [
+        "audio/sfx/parry-1.mp3",
+        "audio/sfx/parry-2.mp3"
+      ],
+      "event": "parry",
+      "enabled": true,
+      "gain": 0.85,
+      "seconds": 1,
+      "prompt": "a single bright sharp ring of steel knocking steel aside, a quick high metallic ping with a short tail, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "crack",
+      "files": [
+        "audio/sfx/crack-1.mp3",
+        "audio/sfx/crack-2.mp3"
+      ],
+      "event": "plate cracked",
+      "enabled": true,
+      "gain": 0.85,
+      "seconds": 1,
+      "prompt": "a single thick steel plate cracking under a blow, a sharp metallic snap with a brittle crunch, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "shear",
+      "files": [
+        "audio/sfx/shear-1.mp3",
+        "audio/sfx/shear-2.mp3"
+      ],
+      "event": "plate sheared",
+      "enabled": true,
+      "gain": 0.9,
+      "seconds": 2,
+      "prompt": "a steel armour plate torn loose from its straps and clattering on a concrete floor, a wrenching snap then a heavy clang and rattle, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "guard-break",
+      "files": [
+        "audio/sfx/guard-break.mp3"
+      ],
+      "event": "guard broken",
+      "enabled": true,
+      "gain": 0.9,
+      "seconds": 2,
+      "prompt": "a heavy steel shield smashed aside, a huge clang followed by a stagger and scrape of boots on concrete, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "roll",
+      "files": [
+        "audio/sfx/roll-1.mp3",
+        "audio/sfx/roll-2.mp3"
+      ],
+      "event": "roll or backstep",
+      "enabled": true,
+      "gain": 0.45,
+      "seconds": 1,
+      "prompt": "a person in padded armour rolling quickly across a concrete floor, cloth rustle, strap jingle and a soft thump, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "step",
+      "files": [
+        "audio/sfx/step-1.mp3",
+        "audio/sfx/step-2.mp3",
+        "audio/sfx/step-3.mp3",
+        "audio/sfx/step-4.mp3"
+      ],
+      "event": "footstep",
+      "enabled": true,
+      "gain": 0.3,
+      "seconds": 1,
+      "prompt": "a single footstep of a heavy combat boot on a bare concrete floor, short and dry, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "stim",
+      "files": [
+        "audio/sfx/stim.mp3"
+      ],
+      "event": "stim used",
+      "enabled": true,
+      "gain": 0.6,
+      "seconds": 2,
+      "prompt": "a medical auto-injector pressed and fired, a click then a short sharp pneumatic hiss, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "weld",
+      "files": [
+        "audio/sfx/weld.mp3"
+      ],
+      "event": "weld used",
+      "enabled": true,
+      "gain": 0.6,
+      "seconds": 2,
+      "prompt": "a short burst of a hand welding torch on steel, a crackling electric sizzle and hiss, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "felled",
+      "files": [
+        "audio/sfx/felled-1.mp3",
+        "audio/sfx/felled-2.mp3"
+      ],
+      "event": "enemy felled",
+      "enabled": true,
+      "gain": 0.75,
+      "seconds": 2,
+      "prompt": "a person in steel armour collapsing onto a concrete floor, a heavy thud with plates clattering, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "death",
+      "files": [
+        "audio/sfx/death.mp3"
+      ],
+      "event": "player death",
+      "enabled": true,
+      "gain": 0.8,
+      "seconds": 3,
+      "prompt": "a person in steel armour falling to their knees then flat on a concrete floor, a slow heavy clatter, then a low dying hum, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "hound-bark",
+      "files": [
+        "audio/sfx/hound-bark-1.mp3",
+        "audio/sfx/hound-bark-2.mp3"
+      ],
+      "event": "hound attacks",
+      "enabled": true,
+      "gain": 0.7,
+      "seconds": 1,
+      "prompt": "a single deep aggressive bark of a large guard dog in a concrete corridor, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "hound-yelp",
+      "files": [
+        "audio/sfx/hound-yelp.mp3"
+      ],
+      "event": "hound felled",
+      "enabled": true,
+      "gain": 0.7,
+      "seconds": 1,
+      "prompt": "a single short pained yelp of a large dog, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "bolt-shot",
+      "files": [
+        "audio/sfx/bolt-shot-1.mp3",
+        "audio/sfx/bolt-shot-2.mp3"
+      ],
+      "event": "bolt thrower fires",
+      "enabled": true,
+      "gain": 0.8,
+      "seconds": 1,
+      "prompt": "a single shot from a heavy pneumatic launcher, a sharp loud thunk and a burst of compressed air, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "bolt-hit",
+      "files": [
+        "audio/sfx/bolt-hit-1.mp3",
+        "audio/sfx/bolt-hit-2.mp3"
+      ],
+      "event": "bolt lands",
+      "enabled": true,
+      "gain": 0.6,
+      "seconds": 1,
+      "prompt": "a heavy steel bolt striking a concrete wall, a sharp crack and falling grit, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "door-shutter",
+      "files": [
+        "audio/sfx/door-shutter.mp3"
+      ],
+      "event": "shutter or door opened",
+      "enabled": true,
+      "gain": 0.7,
+      "seconds": 3,
+      "prompt": "a heavy steel roller shutter hauled up by hand, a loud rattling metallic clatter that ends with a clunk, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "door-panel",
+      "files": [
+        "audio/sfx/door-panel.mp3"
+      ],
+      "event": "false panel broken",
+      "enabled": true,
+      "gain": 0.8,
+      "seconds": 2,
+      "prompt": "a thin sheet steel wall panel smashed through with a hammer, a loud crash and falling debris, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "gate-slam",
+      "files": [
+        "audio/sfx/gate-slam.mp3"
+      ],
+      "event": "boss gate shuts",
+      "enabled": true,
+      "gain": 0.9,
+      "seconds": 3,
+      "prompt": "a massive steel bar gate slamming shut and locking, a deep booming clang with a long echo in a large hall, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "pickup",
+      "files": [
+        "audio/sfx/pickup.mp3"
+      ],
+      "event": "item taken",
+      "enabled": true,
+      "gain": 0.5,
+      "seconds": 1,
+      "prompt": "a small metal box picked up from a concrete floor, a light scrape and a soft clink, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "salvage",
+      "files": [
+        "audio/sfx/salvage.mp3"
+      ],
+      "event": "plate salvaged",
+      "enabled": true,
+      "gain": 0.6,
+      "seconds": 1,
+      "prompt": "a steel armour plate lifted from a concrete floor, a scrape and a heavy clank, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "fitted",
+      "files": [
+        "audio/sfx/fitted.mp3"
+      ],
+      "event": "plate fitted",
+      "enabled": true,
+      "gain": 0.6,
+      "seconds": 2,
+      "prompt": "leather straps pulled tight and two steel buckles snapped shut on armour, a ratchet click and a firm clack, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "rest",
+      "files": [
+        "audio/sfx/rest.mp3"
+      ],
+      "event": "rest at a Muster Point",
+      "enabled": true,
+      "gain": 0.6,
+      "seconds": 3,
+      "prompt": "an old sodium lamp switched on, a heavy switch clunk, an electric buzz that rises and settles into a steady warm hum, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "level",
+      "files": [
+        "audio/sfx/level.mp3"
+      ],
+      "event": "level, upgrade, reforge",
+      "enabled": true,
+      "gain": 0.7,
+      "seconds": 2,
+      "prompt": "a heavy office rubber stamp brought down hard on a paper form on a steel desk, one firm thump, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "ui-move",
+      "files": [
+        "audio/sfx/ui-move.mp3"
+      ],
+      "event": "menu move",
+      "enabled": true,
+      "gain": 0.35,
+      "seconds": 1,
+      "prompt": "a single soft click of a mechanical typewriter key, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "ui-confirm",
+      "files": [
+        "audio/sfx/ui-confirm.mp3"
+      ],
+      "event": "menu choice",
+      "enabled": true,
+      "gain": 0.45,
+      "seconds": 1,
+      "prompt": "a single punch of a paper ticket puncher, a crisp mechanical clack, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "tally",
+      "files": [
+        "audio/sfx/tally.mp3"
+      ],
+      "event": "Tally gained",
+      "enabled": true,
+      "gain": 0.4,
+      "seconds": 1,
+      "prompt": "a single mechanical counter clicking over one digit, a small crisp tick, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "tag",
+      "files": [
+        "audio/sfx/tag.mp3"
+      ],
+      "event": "tag dropped or taken",
+      "enabled": true,
+      "gain": 0.6,
+      "seconds": 2,
+      "prompt": "a steel locker tag on a chain picked up, a short chain rattle and a clink, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "whistle",
+      "files": [
+        "audio/sfx/whistle.mp3"
+      ],
+      "event": "boss orders the wall",
+      "enabled": true,
+      "gain": 0.7,
+      "seconds": 2,
+      "prompt": "one short hard blast on a steel pea whistle, indoors in a large hall, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "refuse",
+      "files": [
+        "audio/sfx/refuse.mp3"
+      ],
+      "event": "refused action",
+      "enabled": true,
+      "gain": 0.4,
+      "seconds": 1,
+      "prompt": "a single dull low buzzer, short, close and dry, in a bare concrete room"
+    },
+    {
+      "id": "ambience",
+      "files": [
+        "audio/sfx/ambience.mp3"
+      ],
+      "event": "ambience loop",
+      "enabled": true,
+      "gain": 0.22,
+      "seconds": 24,
+      "prompt": "the constant room tone of a sealed concrete megablock at night, low ventilation rumble, a faint electrical hum, a distant slow metal creak, steady and unbroken, close and dry, in a bare concrete room",
+      "loop": true
+    }
+  ],
+  "music": [
+    {
+      "state": "explore",
+      "file": "audio/music/explore.mp3",
+      "enabled": true,
+      "seconds": 90,
+      "bpm": 60,
+      "key": "D minor",
+      "prompt": "instrumental, no vocals, looping, very sparse dark ambient, a low bowed double bass drone, slow distant metallic strikes with long reverb, faint detuned analogue synth pad, an empty concrete tower at night, tense and lonely, no melody, no drums, 60 bpm"
+    },
+    {
+      "state": "fight",
+      "file": "audio/music/fight.mp3",
+      "enabled": true,
+      "seconds": 80,
+      "bpm": 100,
+      "key": "D minor",
+      "prompt": "instrumental, no vocals, looping, tense low percussion, muted taiko and steel pipe hits, a pulsing low cello ostinato, sparse and dry, close quarters danger, restrained, no melody lead, 100 bpm"
+    },
+    {
+      "state": "boss",
+      "file": "audio/music/boss.mp3",
+      "enabled": true,
+      "seconds": 100,
+      "bpm": 120,
+      "key": "C minor",
+      "prompt": "instrumental, no vocals, looping, heavy martial percussion with snare rolls and deep drums, low brass stabs, driving cello and double bass ostinato, a men's choir humming low under it, grim and relentless, 120 bpm"
+    },
+    {
+      "state": "muster",
+      "file": "audio/music/muster.mp3",
+      "enabled": true,
+      "seconds": 70,
+      "bpm": 56,
+      "key": "F major",
+      "prompt": "instrumental, no vocals, looping, calm and warm, a slow felt piano with soft tape hiss, a quiet sustained string pad, the hum of a lamp, safety and rest, 56 bpm"
+    },
+    {
+      "state": "victory",
+      "file": "audio/music/victory.mp3",
+      "enabled": true,
+      "seconds": 20,
+      "bpm": 70,
+      "key": "D major",
+      "prompt": "instrumental, no vocals, a short solemn brass and string swell that rises and resolves, one deep drum hit at the start, relief after a hard fight, 70 bpm"
+    },
+    {
+      "state": "defeat",
+      "file": "audio/music/defeat.mp3",
+      "enabled": true,
+      "seconds": 16,
+      "bpm": 50,
+      "key": "D minor",
+      "prompt": "instrumental, no vocals, a short low string chord that sinks and fades, one distant bell, loss, very slow, 50 bpm"
+    }
+  ],
+  "voice": []
+}

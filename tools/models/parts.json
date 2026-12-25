@@ -1,0 +1,20 @@
+{
+  "suffix": "one single object alone in the centre, three-quarter front view from slightly above, studio product photograph, isolated on a plain pure white background, soft even lighting with no cast shadow, matte paint with chipped edges and bare steel at the corners, realistic, sharply detailed, the whole object in frame with a wide empty margin on every side, wordless and unmarked",
+  "parts": {
+    "helm": "a riot enforcer's full-face combat helmet: slab-sided concrete-grey painted steel, a narrow dark horizontal visor slit, a short flared neck guard, one sodium-amber painted stripe running over the crown, empty with nobody wearing it",
+    "cuirass": "a riot enforcer's torso armour standing on its own with nothing inside it: a concrete-grey painted steel breastplate and backplate joined over the shoulders and at the sides, a short armoured collar, three overlapping abdominal plates below the chest, one vertical sodium-amber painted stripe on the left chest, open holes for the neck, arms and waist",
+    "pauldron": "one armoured shoulder guard on its own: a rounded concrete-grey painted steel shoulder plate with two overlapping smaller plates below it and a leather strap with a buckle",
+    "vambrace": "one armoured forearm guard on its own, standing upright: a concrete-grey painted steel tube-shaped forearm plate that tapers toward the wrist, with a rounded elbow cup at the top and two straps",
+    "cuisse": "one armoured thigh guard on its own, standing upright: a tall concrete-grey painted steel plate curved to wrap the front of a thigh, with a raised rib down the middle and two straps",
+    "greave": "one armoured shin guard on its own, standing upright: a tall concrete-grey painted steel shin plate with a hinged rounded knee cap at the top and two straps at the back",
+    "head": "a display mannequin head and neck wearing a tight matte black padded cloth hood that covers the whole head, with dark lensed goggles over the eyes, facing the camera, standing on the neck",
+    "torso": "a tailor's dress form torso with no head, no arms and no legs, wearing a matte black quilted padded undersuit with ribbed side panels and a wide dark webbing belt at the waist",
+    "forearm": "a display mannequin forearm standing upright on its elbow end, in a matte black padded sleeve, ending at the top in a black armoured glove closed in a fist",
+    "boot": "one tall black combat boot standing upright, with a padded black shin section reaching up to the knee, steel toe cap and a heavy tread sole",
+    "baton": "a long straight riot baton lying diagonally: a black steel rod eighty centimetres long, with a ribbed black rubber grip at one end and a steel end cap",
+    "maul": "a two-handed breaching maul lying diagonally: a long dark steel shaft with a black rubber grip, and a massive square steel hammer head with a short spike on the back face and one sodium-amber hazard band painted around the head",
+    "blade": "a straight single-edged short sword lying diagonally: a plain bright steel blade seventy centimetres long, a small square steel guard and a black cord-wrapped grip",
+    "shield": "a tall rectangular riot shield, slightly curved, concrete-grey painted steel with a narrow viewing slot near the top, one horizontal sodium-amber painted band, deep scratches",
+    "dummy": "a baton practice training dummy standing upright: a steel post on a round steel base plate, a sand-coloured canvas padded torso bag, a sand-coloured canvas padded head bag, and one horizontal steel cross-arm at shoulder height"
+  }
+}

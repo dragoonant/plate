@@ -1,8 +1,10 @@
 // What the player and every enemy share: plates, poise, attacks and the resolution of a hit (spec sections 16-23).
-import type { Attack, DamageType, Drop, Fighter, GameEvent, GameState, HitReport, KitDef, MoveDef, Plate, PlateState, StunKind, Tuning, ZoneId } from './types.ts'
+import type { ShieldDef, Attack, DamageType, Drop, Fighter, GameEvent, GameState, HitReport, KitDef, MoveDef, Plate, PlateState, StunKind, Tuning, ZoneId } from './types.ts'
 import { DAMAGE_TYPES, ZONES } from './types.ts'
 import { moveDef, plateDef, shieldDef, weaponDef } from './gear.ts'
-import { fwdOf, rightOf, wrapAngle, yawOf } from './geom.ts'
+import { fwdOf, pushOut, rightOf, wrapAngle, yawOf } from './geom.ts'
+import { getLevel, levelWith } from './tuning.ts'
+import { critScaleOf, fleshScaleOf, weaponScaleOf } from './progress.ts'
 
 export const ticksOf = (sec: number, hz: number): number => Math.max(1, Math.round(sec * hz))
 const deg = (rad: number) => (Math.abs(rad) * 180) / Math.PI
@@ -117,14 +119,19 @@ export function facing(f: Fighter, from: { x: number; z: number }, halfDeg: numb
   return deg(wrapAngle(yawOf(dx, dz) - f.yaw)) <= halfDeg
 }
 
+/** [GUARD-6] What a fighter guards with: a two-handed weapon in hand, else the shield. */
+export function guardOf(f: Fighter): ShieldDef | null {
+  const w = f.weapons[f.weapon]
+  return (w ? weaponDef(w).guard : undefined) ?? shieldDef(f.shield)
+}
 /** [GUARD-2] Guard Stability, percent, less with the off arm exposed [EXP-4]. */
 export function guardStability(T: Tuning, f: Fighter): number {
-  const sh = shieldDef(f.shield)
+  const sh = guardOf(f)
   return sh ? sh.stability * (f.plates.offArm ? 1 : T.exposed.offArmStability) : 0
 }
 /** [PARRY-2] The parry window in ticks, shorter with the off arm exposed [EXP-4]. */
 export function parryWindow(T: Tuning, hz: number, f: Fighter): number {
-  const sh = shieldDef(f.shield)
+  const sh = guardOf(f)
   return sh ? ticksOf(sh.parryWindowSec * (f.plates.offArm ? 1 : T.exposed.offArmParry), hz) : 0
 }
 
@@ -134,7 +141,15 @@ export interface HitContext { T: Tuning; hz: number; s: GameState; events: GameE
 function shear(ctx: HitContext, a: Fighter, d: Fighter, zone: ZoneId): void {
   const plate = d.plates[zone]!
   const away = fwdOf(yawOf(d.pos.x - a.pos.x, d.pos.z - a.pos.z) + (ctx.s.drops.length % 2 ? 0.6 : -0.6))
-  const drop: Drop = { id: `drop-${ctx.s.tick}-${d.id}-${zone}`, plate: plate.id, zone, from: d.id, x: d.pos.x + away.x * ctx.T.plate.dropDist, z: d.pos.z + away.z * ctx.T.plate.dropDist, yaw: d.yaw + ctx.s.drops.length }
+  // it slides from the body to where it lies and stops at walls: a plate never lies inside a solid or beyond one
+  const L = levelWith(getLevel(ctx.s.setup.levelId), ctx.s.doors), at = { x: d.pos.x, z: d.pos.z }, steps = Math.max(1, Math.ceil(ctx.T.plate.dropDist / 0.15)), R = 0.3
+  for (let i = 0; i < steps; i++) {
+    at.x += (away.x * ctx.T.plate.dropDist) / steps; at.z += (away.z * ctx.T.plate.dropDist) / steps
+    for (let k = 0; k < 4; k++) { let moved = false; for (const sol of L.solids) if (pushOut(sol, at, R)) moved = true; if (!moved) break } // a corner pushes twice
+    at.x = Math.min(L.bounds.x1 - R, Math.max(L.bounds.x0 + R, at.x)); at.z = Math.min(L.bounds.z1 - R, Math.max(L.bounds.z0 + R, at.z))
+  }
+  const drop: Drop = { id: `drop-${ctx.s.tick}-${d.id}-${zone}`, plate: plate.id, zone, from: d.id, x: at.x, z: at.z, yaw: d.yaw + ctx.s.drops.length, lives: d.id === 'player' ? 1 : 0 }
+  if (d.id === 'player') ctx.s.player.fitted = ctx.s.player.fitted.filter((f) => f.zone !== zone)
   ctx.s.drops.push(drop)
   d.plates[zone] = null
   d.poise = Math.min(d.poise, poiseMax(ctx.T, d, ctx.poiseBase(d)))
@@ -168,7 +183,9 @@ export function resolveHit(ctx: HitContext, a: Fighter, d: Fighter): boolean {
 
   // [HIT-3] damage offered, by type
   const chargeMult = atk.kind === 'heavy' && atk.charge > 0 ? 1 + (T.attack.chargeMult - 1) * Math.min(1, atk.charge / ticksOf(T.attack.chargeSec, hz)) : 1
-  const critMult = crit ? weapon.crit * T.crit.mult : 1
+  const mine = a.id === 'player' ? s.player : null
+  const critMult = (crit ? weapon.crit * T.crit.mult * (mine ? critScaleOf(T, mine) : 1) : 1) * (mine ? weaponScaleOf(T, mine, mine.weapons[mine.weapon] ?? '') : 1) // [LVL-4, UPG-2]
+  const fleshScale = d.id === 'player' ? fleshScaleOf(T, s.player) : 1 // [LVL-5]
   const counterHit = d.act === 'attack' && d.atk !== null && d.atk.tick < d.atk.windup + d.atk.active // [HIT-8]
   const raw: Partial<Record<DamageType, number>> = {}
   let total = 0
@@ -185,12 +202,13 @@ export function resolveHit(ctx: HitContext, a: Fighter, d: Fighter): boolean {
     plateBefore: plateState(T, d.plates[zone]), plateAfter: plateState(T, d.plates[zone]),
     plateDamage: 0, flesh: 0, poise: 0, stance: 0, guardStamina: 0, killed: false,
   }
-  const sh = shieldDef(d.shield)
+  const sh = guardOf(d)
 
   if (!crit && d.guarding && front && sh) {
     // [GUARD-1..3] the shield takes it: plates are untouched, some damage leaks through, stamina pays
     report.blocked = true
     for (const t of DAMAGE_TYPES) report.flesh += (raw[t] ?? 0) * (1 - sh.absorb[t])
+    report.flesh *= fleshScale
     report.guardStamina = move.guardStamina * (1 - guardStability(T, d) / 100)
     d.stamina -= report.guardStamina
     d.staminaWait = ticksOf(T.stamina.regenDelaySec, hz)
@@ -238,6 +256,7 @@ export function resolveHit(ctx: HitContext, a: Fighter, d: Fighter): boolean {
       for (const t of DAMAGE_TYPES) report.flesh += (raw[t] ?? 0) * (t === 'blunt' ? T.dtype.bluntFlesh : t === 'slash' ? T.dtype.slashFlesh : T.dtype.pierceFlesh)
       if (zone === 'head') report.flesh *= T.exposed.headCrit // [EXP-1]
     }
+    report.flesh *= fleshScale
     d.hp -= report.flesh
 
     const exposedBefore = report.plateBefore === 'exposed'

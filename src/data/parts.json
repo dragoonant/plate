@@ -1,0 +1,23 @@
+{
+  "helm": {},
+  "cuirass": {},
+  "pauldron": {},
+  "vambrace": {},
+  "cuisse": {},
+  "greave": {},
+  "head": {},
+  "torso": {},
+  "forearm": { "flip": true },
+  "boot": {},
+  "baton": { "align": "pca", "wideEnd": "bottom" },
+  "maul": { "align": "pca", "wideEnd": "top" },
+  "blade": { "align": "pca", "wideEnd": "bottom" },
+  "shield": {},
+  "dummy": {},
+  "hound": {},
+  "houndplate": {},
+  "scavhead": {},
+  "catchpole": { "align": "pca", "wideEnd": "top" },
+  "thrower": { "align": "pca" },
+  "towershield": {}
+}

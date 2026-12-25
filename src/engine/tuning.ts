@@ -41,3 +41,21 @@ export function loadTierIndex(T: Tuning, load: number): number {
   return 0
 }
 export const loadTier = (T: Tuning, load: number): LoadTier => TIERS[loadTierIndex(T, load)]
+
+const doored = new Map<string, LevelDef>()
+/** [DOOR-1] The level with its closed doors standing as solids. Cached per set of open doors. */
+export function levelWith(L: LevelDef, open: readonly string[]): LevelDef {
+  if (!L.doors || L.doors.length === 0) return L
+  const key = L.id + '|' + L.doors.filter((d) => open.includes(d.id)).map((d) => d.id).join(',')
+  let hit = doored.get(key)
+  if (!hit) {
+    hit = { ...L, solids: [...L.solids, ...L.doors.filter((d) => !open.includes(d.id)).map((d) => ({ id: d.id, x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1, h: d.h }))] }
+    doored.set(key, hit)
+  }
+  return hit
+}
+/** [UI-9] The name of the place a point is in. */
+export function areaName(L: LevelDef, x: number, z: number): string {
+  for (const a of L.areas ?? []) if (x >= a.x0 && x <= a.x1 && z >= a.z0 && z <= a.z1) return a.name
+  return L.name
+}

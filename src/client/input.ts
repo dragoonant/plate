@@ -71,8 +71,8 @@ export function getPad(): Gamepad | null {
 }
 const pressed = (p: Gamepad | null, i: number, threshold = 0.35) => !!p && !!p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > threshold)
 
-type Held = 'dodge' | 'lock' | 'interact' | 'light' | 'heavy' | 'guard' | 'parry' | 'item' | 'swap'
-const HELD: Held[] = ['dodge', 'lock', 'interact', 'light', 'heavy', 'guard', 'parry', 'item', 'swap']
+type Held = 'dodge' | 'lock' | 'interact' | 'light' | 'heavy' | 'guard' | 'parry' | 'item' | 'swap' | 'itemNext' | 'nextTarget'
+const HELD: Held[] = ['dodge', 'lock', 'interact', 'light', 'heavy', 'guard', 'parry', 'item', 'swap', 'itemNext', 'nextTarget']
 
 export class PlayControls {
   mouseSens = 0.0024
@@ -108,7 +108,7 @@ export class PlayControls {
   read(camYaw: number, locked: boolean): Input {
     const p = getPad()
     let mx = 0, my = 0, zx = 0, zy = 0, zs = 0
-    const raw: Record<Held, boolean> = { dodge: false, lock: false, interact: false, light: false, heavy: false, guard: false, parry: false, item: false, swap: false }
+    const raw: Record<Held, boolean> = { dodge: false, lock: false, interact: false, light: false, heavy: false, guard: false, parry: false, item: false, swap: false, itemNext: false, nextTarget: false }
     if (p) {
       const lx = dz(p.axes[0] ?? 0), ly = -dz(p.axes[1] ?? 0)
       if (Math.abs(lx) + Math.abs(ly) > 0.2 || p.buttons.some((b) => b.pressed)) lastDevice = 'pad'
@@ -123,6 +123,8 @@ export class PlayControls {
       raw.parry ||= pressed(p, BTN.LT)
       raw.item ||= pressed(p, BTN.X)
       raw.swap ||= pressed(p, BTN.RIGHT)
+      raw.itemNext ||= pressed(p, BTN.LEFT)
+      raw.nextTarget ||= pressed(p, BTN.Y)
       if (locked) { // the right stick picks a zone instead of turning the camera
         const rx = p.axes[2] ?? 0, ry = p.axes[3] ?? 0
         if (Math.abs(rx) > 0.6 || Math.abs(ry) > 0.6) { if (Math.abs(ry) >= Math.abs(rx)) zy = ry < 0 ? 1 : -1; else zx = rx > 0 ? 1 : -1 }
@@ -141,6 +143,8 @@ export class PlayControls {
     raw.parry ||= touch.parry
     raw.item ||= touch.item
     raw.swap ||= touch.swap
+    raw.itemNext ||= touch.itemNext
+    raw.nextTarget ||= touch.nextTarget
     if (down('KeyA')) mx -= 1
     if (down('KeyD')) mx += 1
     if (down('KeyW')) my += 1
@@ -156,6 +160,8 @@ export class PlayControls {
     raw.parry ||= down('KeyC') || down('KeyI')
     raw.item ||= down('KeyR')
     raw.swap ||= down('KeyX')
+    raw.itemNext ||= down('KeyT')
+    raw.nextTarget ||= down('KeyZ')
     if (locked) {
       if (down('ArrowUp')) zy = 1
       else if (down('ArrowDown')) zy = -1
@@ -179,7 +185,7 @@ export class PlayControls {
     }
     const len = Math.hypot(mx, my)
     if (len > 1) { mx /= len; my /= len }
-    return { moveX: mx, moveY: my, camYaw, dodge: raw.dodge, lock: raw.lock, interact: raw.interact, zoneX: zx, zoneY: zy, zoneStep: zs, light: raw.light, heavy: raw.heavy, guard: raw.guard, parry: raw.parry, item: raw.item, swap: raw.swap }
+    return { moveX: mx, moveY: my, camYaw, dodge: raw.dodge, lock: raw.lock, interact: raw.interact, zoneX: zx, zoneY: zy, zoneStep: zs, light: raw.light, heavy: raw.heavy, guard: raw.guard, parry: raw.parry, item: raw.item, swap: raw.swap, itemNext: raw.itemNext, nextTarget: raw.nextTarget }
   }
 
   /** Swallow whatever is held now. */

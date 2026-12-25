@@ -26,6 +26,10 @@
           <div class="card-foot"><span>ZONE <b data-zone-label></b></span><b data-t-state></b></div>
           <div class="swipe-note">Swipe right side to pick</div>
         </div>
+        <div id="boss" class="card" data-hud hidden>
+          <div class="card-head"><span data-boss-name></span><span class="num" data-boss-wall></span></div>
+          <div class="bar"><div class="fill hp" data-boss-fill></div></div>
+        </div>
         <div id="slip" class="slip" hidden></div>
         <div id="prompt" class="tag" data-hud hidden><kbd data-key></kbd><span data-text></span></div>
         <div id="card" class="card" data-hud>
@@ -34,6 +38,7 @@
           <div class="row"><label>PLATES</label><div class="plates" data-plates><i data-p="head">HEAD</i><i data-p="torso">TORSO</i><i data-p="leadArm">LEAD</i><i data-p="offArm">OFF</i><i data-p="legs">LEGS</i></div></div>
           <div class="card-foot"><span data-weapon></span><span data-stims></span></div>
           <div class="card-foot"><span data-load></span><span data-act></span></div>
+          <div class="card-foot"><span data-tally></span><span data-carry></span></div>
         </div>
         <div id="fallen" class="stencil" data-hud hidden>WARDEN DOWN</div>
         <div id="hints" class="card" data-hud>
@@ -48,8 +53,10 @@
           <button type="button" data-touch="heavy" data-hud><span>HEAVY</span><small>hold</small></button>
           <button type="button" data-touch="guard" data-hud><span>GUARD</span><small>hold</small></button>
           <button type="button" data-touch="parry" data-hud><span>PARRY</span></button>
-          <button type="button" data-touch="item" data-hud><span>STIM</span><small data-touch-stims></small></button>
+          <button type="button" data-touch="item" data-hud><span data-touch-item>STIM</span><small data-touch-stims></small></button>
           <button type="button" data-touch="swap" data-hud><span>SWAP</span></button>
+          <button type="button" data-touch="itemNext" data-hud aria-label="Other canister"><span data-touch-other>WELD</span></button>
+          <button type="button" data-touch="nextTarget" data-hud aria-label="Next target"><span>NEXT</span></button>
           <button type="button" data-touch="pause" data-hud aria-label="Pause"><span>II</span></button>
         </div>
       </div>
@@ -58,16 +65,28 @@
         <div class="board-col">
           <div class="kicker">HALCYON BLOCK · WARDEN DUTY ROSTER</div>
           <h1>PLATE</h1>
-          <p class="brief">Stood down nine years ago and never told why. Sub-basement B-03: a drill dummy, and in the yard one Warden who never stood down. Break the plate, cut what is under it.</p>
+          <p class="brief">Stood down nine years ago and never told why. From the sub-basement cells up to floor 11, where the Night Shift still holds the hall. Break the plate, cut what is under it, wear what you take.</p>
           <nav class="menu">
             <button data-action="continue" hidden><span>CONTINUE</span><span class="sub" data-sub></span></button>
-            <button data-action="new"><span>NEW DUTY</span><span class="sub">Sub-basement B-03 · hall and yard</span></button>
+            <button data-action="new"><span>NEW DUTY</span><span class="sub">Sub-basement B-03 to the Muster Hall on 11</span></button>
             <button data-action="controls"><span>CONTROLS</span><span class="sub">Controller or keyboard and mouse</span></button>
             <button data-action="discard" hidden><span>DISCARD SAVE</span><span class="sub">Strike the saved duty from the roster</span></button>
           </nav>
           <p class="note" data-save-note></p>
           <p class="note" data-device-note></p>
-          <p class="credit">An original game by evilgouki · working title · milestone 2</p>
+          <p class="credit">An original game by evilgouki · working title · milestone 5</p>
+        </div>
+      </section>
+
+      <section id="muster" class="layer form" hidden>
+        <div class="sheet wide">
+          <div class="kicker">FORM 4 · MUSTER POINT</div>
+          <h2 data-m-name></h2>
+          <div class="m-stores"><span data-m-tally></span><span data-m-level></span><span data-m-stock></span><span data-m-load></span></div>
+          <nav class="menu row tabs" data-m-tabs></nav>
+          <div class="m-body" data-m-body></div>
+          <p class="note" data-m-note></p>
+          <nav class="menu"><button data-action="leave"><span>BACK TO DUTY</span></button></nav>
         </div>
       </section>
 
@@ -78,6 +97,7 @@
           <nav class="menu">
             <button data-action="resume"><span>RESUME</span></button>
             <button data-action="controls"><span>CONTROLS</span></button>
+            <button data-action="sound"><span>SOUND</span><span class="sub" data-sound></span></button>
             <button data-action="quit"><span>QUIT TO THE ROSTER</span><span class="sub">You return to your last rest</span></button>
           </nav>
         </div>
@@ -103,10 +123,13 @@
               <tr><td>Critical</td><td class="t">HIT a foe who is open</td><td>RB on a foe who is open</td><td>Light attack on a foe who is open</td></tr>
               <tr><td>Use a stim</td><td class="t">Tap STIM</td><td>X</td><td>R</td></tr>
               <tr><td>Swap weapon</td><td class="t">Tap SWAP</td><td>D-pad right</td><td>X</td></tr>
-              <tr><td>Rest</td><td class="t">Tap the REST tag</td><td>A at a duty station</td><td>E at a duty station</td></tr>
+              <tr><td>Other canister</td><td class="t">Tap WELD / STIM (small)</td><td>D-pad left</td><td>T</td></tr>
+              <tr><td>Next target</td><td class="t">Locked on, tap NEXT</td><td>Y</td><td>Z</td></tr>
+              <tr><td>Rest, open, take, fit</td><td class="t">Tap the tag that appears</td><td>A</td><td>E</td></tr>
               <tr><td>Pause</td><td class="t">II, top right</td><td>Menu</td><td>Esc or P</td></tr>
             </tbody>
           </table>
+          <p class="note">A sheared plate can be taken and field-fitted to a bare zone at half strength, or carried to a Muster Point and bolted on for good. A weld canister mends your most damaged plate.</p>
           <p class="note">A baton breaks plate; a blade cuts what is bare. A foe is open after your parry, when their guard breaks, when they are floored, or from behind.</p>
           <p class="note">Locked on, flick or swipe toward the part you want: up for the head, down for the legs, left or right for an arm. Flick back for the torso, or past the edge to let go of the zone.</p>
           <nav class="menu"><button data-action="close"><span>BACK</span></button></nav>

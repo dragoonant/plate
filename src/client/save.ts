@@ -6,7 +6,7 @@ import { query } from '../engine/query.ts'
 import { levelIds } from '../engine/tuning.ts'
 
 export const SAVE_KEY = 'plate-save'
-export const SAVE_VERSION = 2
+export const SAVE_VERSION = 3
 
 export interface SaveEnvelope { game: 'plate'; version: number; savedAt: number; summary: SaveSummary; snapshot: GameState }
 export type SaveRead = { ok: true; save: SaveEnvelope } | { ok: false; reason: string } | null
@@ -28,7 +28,7 @@ export function parseSave(text: string | null): SaveRead {
   if (env.version !== SAVE_VERSION) return { ok: false, reason: `The save is from another version of the game (save v${String(env.version)}, game v${SAVE_VERSION}).` }
   const snap = env.snapshot as Partial<GameState> | undefined
   const p = snap?.player
-  const whole = !!snap && snap.v === 2 && Array.isArray(snap.drops) && !!p && !!p.plates && !!snap.setup && !!p && !!p.pos && !!p.vel && !!p.held && Array.isArray(snap.targets) && Array.isArray(snap.lit) && Array.isArray(snap.rng) && !!snap.respawn && !!snap.stats
+  const whole = !!snap && snap.v === 3 && Array.isArray(snap.doors) && Array.isArray(snap.shots) && !!p && !!p.attrs && Array.isArray(snap.drops) && !!p && !!p.plates && !!snap.setup && !!p && !!p.pos && !!p.vel && !!p.held && Array.isArray(snap.targets) && Array.isArray(snap.lit) && Array.isArray(snap.rng) && !!snap.respawn && !!snap.stats
     && [p.pos.x, p.pos.z, p.yaw, p.hp, p.stamina, snap.tick].every((n) => typeof n === 'number' && Number.isFinite(n))
   if (!whole || !env.summary || typeof env.savedAt !== 'number') return { ok: false, reason: 'The saved duty is incomplete.' }
   if (!levelIds().includes(snap!.setup!.levelId)) return { ok: false, reason: `The saved duty is in a place that is no longer in the game (${String(snap!.setup!.levelId)}).` }

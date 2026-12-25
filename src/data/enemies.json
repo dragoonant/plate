@@ -1,55 +1,410 @@
 {
- "$comment": "Enemy kinds. ai null = it never acts. Spec section 24.",
- "player": {
-  "kit": "lineWarden"
- },
- "kinds": {
-  "dummy": {
-   "name": "Drill dummy",
-   "kit": "dummy",
-   "hp": 1000,
-   "stamina": 0,
-   "staminaRegen": 0,
-   "poise": 100000,
-   "stance": 0,
-   "speed": 0,
-   "turnRate": 0,
-   "ai": null
+  "$comment": "Enemy kinds. ai null = it never acts. Spec section 24.",
+  "player": {
+    "kit": "lineWarden"
   },
-  "warden": {
-   "name": "Stood-down Warden",
-   "kit": "warden",
-   "hp": 240,
-   "stamina": 90,
-   "staminaRegen": 30,
-   "poise": 20,
-   "stance": 60,
-   "speed": 2.4,
-   "turnRate": 5,
-   "ai": {
-    "aggroRange": 9,
-    "leashRange": 14,
-    "keepRange": 1.9,
-    "thinkSec": 0.35,
-    "restSec": 0.5,
-    "strafeSpeed": 1.0,
-    "guardChance": 0.65,
-    "blockReact": 0.65,
-    "guardMinStamina": 25,
-    "chainChance": 0.75,
-    "lungeMin": 3.0,
-    "lungeMax": 5.5,
-    "punishHeal": 0.8,
-    "wCombo": 5,
-    "wHeavy": 2,
-    "wLunge": 3,
-    "combo": [
-     "wSwing1",
-     "wSwing2"
-    ],
-    "heavy": "wOverhead",
-    "lunge": "wLunge"
-   }
+  "kinds": {
+    "dummy": {
+      "name": "Drill dummy",
+      "kit": "dummy",
+      "hp": 1000,
+      "stamina": 0,
+      "staminaRegen": 0,
+      "poise": 100000,
+      "stance": 0,
+      "speed": 0,
+      "turnRate": 0,
+      "ai": null,
+      "look": {
+        "figure": "dummy"
+      }
+    },
+    "warden": {
+      "name": "Stood-down Warden",
+      "kit": "warden",
+      "hp": 235,
+      "stamina": 90,
+      "staminaRegen": 30,
+      "poise": 20,
+      "stance": 60,
+      "speed": 2.4,
+      "turnRate": 5,
+      "ai": {
+        "aggroRange": 9,
+        "leashRange": 14,
+        "keepRange": 1.9,
+        "thinkSec": 0.4,
+        "restSec": 0.7,
+        "strafeSpeed": 1.0,
+        "guardChance": 0.65,
+        "blockReact": 0.65,
+        "guardMinStamina": 25,
+        "chainChance": 0.62,
+        "lungeMin": 3.0,
+        "lungeMax": 5.5,
+        "punishHeal": 0.7,
+        "wCombo": 5,
+        "wHeavy": 2,
+        "wLunge": 3,
+        "combo": [
+          "wSwing1",
+          "wSwing2"
+        ],
+        "heavy": "wOverhead",
+        "lunge": "wLunge"
+      },
+      "tally": 120,
+      "look": {
+        "figure": "enforcer",
+        "tint": "#c79a86"
+      }
+    },
+    "scavenger": {
+      "name": "Scavenger",
+      "kit": "scavenger",
+      "hp": 70,
+      "stamina": 60,
+      "staminaRegen": 30,
+      "poise": 6,
+      "stance": 30,
+      "speed": 3.3,
+      "turnRate": 6,
+      "tally": 30,
+      "look": {
+        "figure": "resident",
+        "tint": "#8a7f6b"
+      },
+      "ai": {
+        "aggroRange": 8,
+        "leashRange": 16,
+        "keepRange": 1.6,
+        "thinkSec": 0.25,
+        "restSec": 0.7,
+        "strafeSpeed": 1.6,
+        "guardChance": 0,
+        "blockReact": 0,
+        "guardMinStamina": 25,
+        "chainChance": 0.5,
+        "lungeMin": 2.6,
+        "lungeMax": 4.5,
+        "punishHeal": 0.6,
+        "wCombo": 5,
+        "wHeavy": 0,
+        "wLunge": 3,
+        "combo": [
+          "pipeSwing1",
+          "pipeSwing2"
+        ],
+        "heavy": "pipeLeap",
+        "lunge": "pipeLeap"
+      }
+    },
+    "lineWarden": {
+      "name": "Line Warden",
+      "kit": "warden",
+      "hp": 220,
+      "stamina": 90,
+      "staminaRegen": 30,
+      "poise": 20,
+      "stance": 60,
+      "speed": 2.4,
+      "turnRate": 5,
+      "tally": 120,
+      "look": {
+        "figure": "enforcer",
+        "tint": "#c79a86"
+      },
+      "ai": {
+        "aggroRange": 9,
+        "leashRange": 16,
+        "keepRange": 1.9,
+        "thinkSec": 0.35,
+        "restSec": 0.5,
+        "strafeSpeed": 1.0,
+        "guardChance": 0.65,
+        "blockReact": 0.65,
+        "guardMinStamina": 25,
+        "chainChance": 0.75,
+        "lungeMin": 3.0,
+        "lungeMax": 5.5,
+        "punishHeal": 0.8,
+        "wCombo": 5,
+        "wHeavy": 2,
+        "wLunge": 3,
+        "combo": [
+          "wSwing1",
+          "wSwing2"
+        ],
+        "heavy": "wOverhead",
+        "lunge": "wLunge"
+      }
+    },
+    "catchpole": {
+      "name": "Catch-pole Warden",
+      "kit": "catchpole",
+      "hp": 150,
+      "stamina": 80,
+      "staminaRegen": 28,
+      "poise": 12,
+      "stance": 45,
+      "speed": 2.6,
+      "turnRate": 4.5,
+      "tally": 110,
+      "look": {
+        "figure": "enforcer",
+        "tint": "#9aa08f",
+        "weapon": "Pole"
+      },
+      "ai": {
+        "aggroRange": 10,
+        "leashRange": 16,
+        "keepRange": 3.1,
+        "thinkSec": 0.4,
+        "restSec": 0.7,
+        "strafeSpeed": 1.2,
+        "guardChance": 0,
+        "blockReact": 0,
+        "guardMinStamina": 25,
+        "chainChance": 0.5,
+        "lungeMin": 4.0,
+        "lungeMax": 6.5,
+        "punishHeal": 0.6,
+        "wCombo": 6,
+        "wHeavy": 0,
+        "wLunge": 3,
+        "combo": [
+          "poleThrust",
+          "poleHook"
+        ],
+        "heavy": "poleLunge",
+        "lunge": "poleLunge"
+      }
+    },
+    "breacher": {
+      "name": "Breacher",
+      "kit": "breacher",
+      "once": true,
+      "hp": 250,
+      "stamina": 120,
+      "staminaRegen": 26,
+      "poise": 40,
+      "stance": 90,
+      "speed": 1.7,
+      "turnRate": 3.2,
+      "tally": 220,
+      "radius": 0.5,
+      "look": {
+        "figure": "enforcer",
+        "scale": 1.1,
+        "tint": "#6d7078",
+        "shield": "tower"
+      },
+      "ai": {
+        "aggroRange": 8,
+        "leashRange": 16,
+        "keepRange": 2.0,
+        "thinkSec": 0.5,
+        "restSec": 0.8,
+        "strafeSpeed": 0.6,
+        "guardChance": 0.85,
+        "blockReact": 0.9,
+        "guardMinStamina": 20,
+        "chainChance": 0,
+        "lungeMin": 2.4,
+        "lungeMax": 3.6,
+        "punishHeal": 0.6,
+        "wCombo": 4,
+        "wHeavy": 3,
+        "wLunge": 2,
+        "combo": [
+          "brSwing"
+        ],
+        "heavy": "brOverhead",
+        "lunge": "brBash"
+      }
+    },
+    "hound": {
+      "name": "Block hound",
+      "kit": "hound",
+      "hp": 80,
+      "stamina": 70,
+      "staminaRegen": 34,
+      "poise": 8,
+      "stance": 30,
+      "speed": 4.2,
+      "turnRate": 7,
+      "tally": 45,
+      "radius": 0.42,
+      "body": {
+        "headY": 0.72,
+        "torsoY": 0.6,
+        "armY": 0.45,
+        "armX": 0.22,
+        "legsY": 0.3
+      },
+      "look": {
+        "figure": "hound",
+        "tint": "#6b6258"
+      },
+      "ai": {
+        "aggroRange": 11,
+        "leashRange": 20,
+        "keepRange": 1.5,
+        "thinkSec": 0.22,
+        "restSec": 0.6,
+        "strafeSpeed": 2.4,
+        "guardChance": 0,
+        "blockReact": 0,
+        "guardMinStamina": 25,
+        "chainChance": 0.4,
+        "lungeMin": 2.8,
+        "lungeMax": 5.5,
+        "punishHeal": 0.6,
+        "wCombo": 4,
+        "wHeavy": 0,
+        "wLunge": 4,
+        "combo": [
+          "bite",
+          "bite"
+        ],
+        "heavy": "pounce",
+        "lunge": "pounce"
+      }
+    },
+    "marksman": {
+      "name": "Marksman",
+      "kit": "marksman",
+      "hp": 110,
+      "stamina": 70,
+      "staminaRegen": 28,
+      "poise": 8,
+      "stance": 40,
+      "speed": 2.5,
+      "turnRate": 5,
+      "tally": 130,
+      "look": {
+        "figure": "enforcer",
+        "tint": "#7f8a94",
+        "weapon": "Thrower"
+      },
+      "ai": {
+        "aggroRange": 16,
+        "leashRange": 24,
+        "keepRange": 1.6,
+        "thinkSec": 0.4,
+        "restSec": 0.8,
+        "strafeSpeed": 1.0,
+        "guardChance": 0,
+        "blockReact": 0,
+        "guardMinStamina": 25,
+        "chainChance": 0.2,
+        "lungeMin": 3.0,
+        "lungeMax": 5.5,
+        "punishHeal": 0.6,
+        "wCombo": 5,
+        "wHeavy": 0,
+        "wLunge": 0,
+        "combo": [
+          "knifeStab"
+        ],
+        "heavy": "knifeStab",
+        "lunge": "knifeStab",
+        "shot": {
+          "weapon": "boltThrower",
+          "move": "bolt",
+          "minRange": 3.2,
+          "maxRange": 16,
+          "aimSec": 1.1,
+          "cooldownSec": 2.2,
+          "speed": 22
+        }
+      }
+    },
+    "voss": {
+      "name": "Sergeant-at-Arms Voss",
+      "kit": "voss",
+      "hp": 520,
+      "stamina": 140,
+      "staminaRegen": 36,
+      "poise": 46,
+      "stance": 130,
+      "speed": 2.7,
+      "turnRate": 4.6,
+      "tally": 1500,
+      "radius": 0.52,
+      "boss": true,
+      "look": {
+        "figure": "enforcer",
+        "scale": 1.18,
+        "tint": "#8f3a30"
+      },
+      "ai": {
+        "aggroRange": 30,
+        "leashRange": 60,
+        "keepRange": 2.2,
+        "thinkSec": 0.4,
+        "restSec": 0.55,
+        "strafeSpeed": 1.0,
+        "guardChance": 0.5,
+        "blockReact": 0.55,
+        "guardMinStamina": 25,
+        "chainChance": 0.6,
+        "lungeMin": 3.5,
+        "lungeMax": 7.5,
+        "punishHeal": 0.9,
+        "wCombo": 5,
+        "wHeavy": 2,
+        "wLunge": 3,
+        "combo": [
+          "vossCut1",
+          "vossCut2",
+          "vossCut3"
+        ],
+        "heavy": "vossCleave",
+        "lunge": "vossCharge",
+        "commander": true
+      }
+    },
+    "bearer": {
+      "name": "Shield-bearer",
+      "kit": "bearer",
+      "hp": 80,
+      "stamina": 100,
+      "staminaRegen": 28,
+      "poise": 26,
+      "stance": 60,
+      "speed": 1.6,
+      "turnRate": 3.4,
+      "tally": 100,
+      "look": {
+        "figure": "enforcer",
+        "tint": "#8f3a30",
+        "shield": "tower"
+      },
+      "ai": {
+        "aggroRange": 30,
+        "leashRange": 60,
+        "keepRange": 1.9,
+        "thinkSec": 1.3,
+        "restSec": 1.5,
+        "strafeSpeed": 0.6,
+        "guardChance": 0.9,
+        "blockReact": 0.9,
+        "guardMinStamina": 15,
+        "chainChance": 0.1,
+        "lungeMin": 3.0,
+        "lungeMax": 5.5,
+        "punishHeal": 0.6,
+        "wCombo": 5,
+        "wHeavy": 0,
+        "wLunge": 0,
+        "combo": [
+          "wSwing1",
+          "wSwing2"
+        ],
+        "heavy": "wOverhead",
+        "lunge": "wLunge"
+      }
+    }
   }
- }
 }

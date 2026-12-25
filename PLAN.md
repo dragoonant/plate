@@ -2,7 +2,7 @@
 
 Working title; the folder name is a codename. Keep this short; rewrite, do not append. Owner decisions carry the owner's words and a date; every open question has a default that is in use.
 
-**Status:** kickoff, 2026-12-24. Design draft and decisions recorded; no code yet.
+**Status:** vertical slice built, M0 to M6 done, 2026-12-25. Live at https://dragoonant.github.io/plate/. What exists and what was checked is in `STATUS.md`; the next step is the owner's playtest.
 
 ## 1. Decisions
 | # | Topic | Decision | Who / when | Source |
@@ -49,13 +49,19 @@ Spec only the slice each milestone builds (rule 6). Every milestone ends in some
 | M0 | Scaffold and deploy | `npm run build` green; Pages serves a page| done | 2026-12-24 |
 | M1 | Camera, controller and a test corridor | Walk, sprint, roll, lock-on and zone lock on a stand-in figure against a training dummy; pad and keyboard; save and Continue; layout checks| done | 2026-12-24 |
 | M2 | Rules core and one duel | Spec with rule ids for stamina, poise, guard, plates and hit resolution; rule-id tests; duel sim; one Warden enemy that fights back; plates crack and shear with stand-in visuals | done | 2026-12-25 |
-| M3 | Rigged enforcer | Figure style set; player model from rigid parts; baton, maul and blade movesets keyed; `?gallery` | | |
-| M4 | Slice roster and level | Six enemy kinds, a cut of the Night Shift district with two Muster Points, two shortcuts, one hidden area; salvage and field-fit | | |
-| M5 | Boss, death loop, progression | Voss and the Shield Wall; Tally and plate loss on death; levelling; one upgrade tier; HUD complete | | |
-| M6 | Sound, tuning and playtest build | Audio Studio pass judged by ear; person-like pilot wins the early fights; tuning panel | | |
+| M3 | Rigged enforcer | Figure style set; player model from rigid parts; baton, maul and blade movesets keyed; `?gallery` | done (poses are procedural per move phase, not authored clips; see STATUS) | 2026-12-25 |
+| M4 | Slice roster and level | Six enemy kinds, a cut of the Night Shift district with two Muster Points, two shortcuts, one hidden area; salvage and field-fit | done (three Muster Points) | 2026-12-25 |
+| M5 | Boss, death loop, progression | Voss and the Shield Wall; Tally and plate loss on death; levelling; one upgrade tier; HUD complete | done | 2026-12-25 |
+| M6 | Sound, tuning and playtest build | Audio Studio pass judged by ear; person-like pilot wins the early fights; tuning panel | done, except that nobody has judged the sound by ear yet: `sounds.html` is ready for the owner | 2026-12-25 |
 
 ## 5. Out of scope for now
-Everything in the design doc beyond the slice: other districts, tempering, linings, NPC questlines, Hunters, new game plus, online features.
+Everything in the design doc beyond the slice: other districts, tempering, linings, NPC questlines, Hunters, new game plus, online features. Thermal, Shock and Caustic damage, status build-up and attribute scaling beyond the slice's Vigor, Wind and weapon upgrade are in the design doc and not built.
+
+## 6. After the slice (nothing here is started; each needs the owner's go)
+- Owner playtest on a phone and with a controller, then a tuning pass from what they find (`?tune`).
+- Owner listens on `sounds.html` and names the sounds to redo.
+- Authored animation clips for the three weapon classes, if the procedural poses do not read well enough in play.
+- The second district.
 
 ## Sources
 Owner messages of 2026-12-24 (kickoff session); KB `rules.md`, `recipe.md`, `gotchas.md`, `local-ai-studios.md`, `projects/project-vanguard.md`, `projects/bastion-line.md` (read 2026-12-24).

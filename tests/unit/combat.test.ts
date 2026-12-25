@@ -2,8 +2,10 @@
 import { describe, expect, it } from 'vitest'
 import { stepInPlace, query, resolveTuning, checkInvariants, createPilot, pilotInput, equipLoad, plateState, poiseMax, guardStability, parryWindow, naturalZone, moveDef, weaponDef, plateDef, shieldDef, enemyDef, ZONES } from '../../src/engine/index.ts'
 import type { Enemy, Fighter, GameEvent, GameState, HitReport, ZoneId } from '../../src/engine/index.ts'
-import { attackCost, resolveHit, startAttack, stun, ticksOf } from '../../src/engine/combat.ts'
+import { attackCost, guardOf, resolveHit, startAttack, stun, ticksOf } from '../../src/engine/combat.ts'
 import { HZ, game, press, run, tapDodge, ticks, types } from './helpers.ts'
+import { getLevel } from '../../src/engine/tuning.ts'
+import { penetration, sightClear } from '../../src/engine/geom.ts'
 
 const T = resolveTuning({})
 type Hit = { type: 'hit' } & HitReport
@@ -61,7 +63,7 @@ describe('fighters and plates', () => {
     }
     expect(query.hud(s).plates.map((p) => p.state)).toEqual(['intact', 'intact', 'intact', 'intact', 'intact'])
     expect(plateState(T, null)).toBe('exposed')
-    expect(s.player.weapons).toEqual(['baton', 'blade'])
+    expect(s.player.weapons).toEqual(['baton', 'blade', 'maul'])
   })
 
   it('PLATE-3 PLATE-4 a plate cracks at 30% Integrity, then absorbs half as much and gives half its Poise', () => {
@@ -95,19 +97,45 @@ describe('fighters and plates', () => {
     expect(query.hud(s).lock).toBeNull()
   })
 
-  it('PLATE-6 a rest puts lost and damaged plates back and clears the drops', () => {
+  it('PLATE-5 INV-3 a plate sheared beside a wall stops at the wall: it never lies inside a solid or beyond one', () => {
+    const L = getLevel('test-corridor')
+    let checked = 0
+    // against every wall of the level, from both sides, a fighter standing at the wall loses a plate toward it
+    for (const sol of L.solids) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const s = atDummy(), d = dummyOf(s)
+      const cx = (sol.x0 + sol.x1) / 2, cz = (sol.z0 + sol.z1) / 2
+      d.pos = { x: cx - dx * ((sol.x1 - sol.x0) / 2 + 0.5), z: cz - dz * ((sol.z1 - sol.z0) / 2 + 0.5) }
+      s.player.pos = { x: d.pos.x - dx * 1.2, z: d.pos.z - dz * 1.2 }
+      if (L.solids.some((o) => penetration(o, d.pos.x, d.pos.z, 0.3) > 0 || penetration(o, s.player.pos.x, s.player.pos.z, 0.3) > 0)) continue
+      if (d.pos.x < L.bounds.x0 + 0.5 || d.pos.x > L.bounds.x1 - 0.5 || d.pos.z < L.bounds.z0 + 0.5 || d.pos.z > L.bounds.z1 - 0.5) continue
+      d.plates.leadArm!.integrity = 1; d.plates.offArm!.integrity = 1
+      strike(s, s.player, d, 'batonL1', { zone: 'leadArm' }); strike(s, s.player, d, 'batonL1', { zone: 'offArm' })
+      expect(s.drops).toHaveLength(2)
+      for (const drop of s.drops) {
+        for (const o of L.solids) expect(penetration(o, drop.x, drop.z, 0.29), `${drop.id} at ${drop.x.toFixed(2)},${drop.z.toFixed(2)} in ${o.id}`).toBeLessThanOrEqual(1e-6)
+        expect(sightClear(L.solids, d.pos, { x: drop.x, z: drop.z }, 0), `${drop.id} lies beyond ${sol.id}`).toBe(true)
+        expect(Math.hypot(drop.x - d.pos.x, drop.z - d.pos.z)).toBeLessThanOrEqual(T.plate.dropDist + 0.5) // a corner may push it a little further along the wall
+      }
+      checked++
+    }
+    expect(checked).toBeGreaterThan(40)
+  })
+
+  it('PLATE-6 a rest makes worn plates whole, leaves a lost plate lying where it fell, and clears what enemies dropped', () => {
     const s = game()
     s.player.pos = { x: 4.5, z: 6 }
     bare(s.player, 'head'); s.player.plates.torso!.integrity = 5
-    s.drops.push({ id: 'd', plate: 'lineHelm', zone: 'head', from: 'player', x: 4, z: 6, yaw: 0 })
+    s.drops.push({ id: 'd', plate: 'lineHelm', zone: 'head', from: 'player', x: 0, z: 30, yaw: 0, lives: 1 })
+    s.drops.push({ id: 'e', plate: 'lineHelm', zone: 'head', from: 'warden-1', x: 0, z: 31, yaw: 0, lives: 0 })
     press(s, { interact: true })
-    expect(ZONES.every((z) => s.player.plates[z]!.integrity === s.player.plates[z]!.max)).toBe(true)
-    expect(s.drops).toEqual([])
+    expect(s.player.plates.head).toBeNull()
+    expect(ZONES.filter((z) => z !== 'head').every((z) => s.player.plates[z]!.integrity === s.player.plates[z]!.max)).toBe(true)
+    expect(s.drops.map((d) => d.id)).toEqual(['d'])
   })
 
   it('LOAD-3 equip load is worn weight over capacity, and losing plates makes the roll lighter', () => {
     const s = atDummy(), p = s.player
-    const worn = ZONES.reduce((w, z) => w + plateDef(p.plates[z]!.id).weight, 0) + weaponDef('baton').weight + weaponDef('blade').weight + shieldDef('dutyShield')!.weight
+    const worn = ZONES.reduce((w, z) => w + plateDef(p.plates[z]!.id).weight, 0) + p.weapons.reduce((w, id) => w + weaponDef(id).weight, 0) + shieldDef('dutyShield')!.weight
     expect(equipLoad(T, s)).toBeCloseTo(worn / T.player.capacity, 9)
     expect(query.hud(s).loadTier).toBe('standard')
     bare(p, 'head', 'torso', 'leadArm', 'offArm', 'legs')
@@ -408,8 +436,21 @@ describe('attacks', () => {
     expect(s.player.atk!.move).toBe('bladeL1')
     expect(types(press(s, { swap: true }))).not.toContain('swap')
     until(s, {}, () => s.player.act === 'free')
+    expect(press(s, { swap: true })).toContainEqual({ type: 'swap', weapon: 'maul' })
     press(s, { swap: true })
     expect(s.player.weapon).toBe(0)
+  })
+
+  it('GUARD-6 a two-handed weapon guards with its own haft: less stability and a shorter parry than the shield', () => {
+    const s = game()
+    const shield = guardStability(T, s.player), win = parryWindow(T, HZ, s.player)
+    s.player.weapon = s.player.weapons.indexOf('maul')
+    expect(guardOf(s.player)!.name).toBe('Maul haft')
+    expect(guardStability(T, s.player)).toBe(38)
+    expect(guardStability(T, s.player)).toBeLessThan(shield)
+    expect(parryWindow(T, HZ, s.player)).toBeLessThan(win)
+    press(s, { light: true })
+    expect(s.player.atk!.move).toBe('maulL1')
   })
 })
 
@@ -553,7 +594,7 @@ describe('stims and death', () => {
     expect(r.player.stims).toBe(T.stim.count)
   })
 
-  it('DEATH-1 DEATH-2 DEATH-3 at 0 health the player goes down, then stands at the last rest with plates, stims and enemies put back', () => {
+  it('DEATH-1 DEATH-2 DEATH-3 at 0 health the player goes down, then stands at the last rest with worn plates, stims and enemies put back', () => {
     const s = game()
     s.player.pos = { x: 4.5, z: 6 }
     press(s, { interact: true })
@@ -577,7 +618,7 @@ describe('stims and death', () => {
     expect(p.dead).toBe(false)
     expect(p.pos).toEqual({ x: s.respawn.x, z: s.respawn.z })
     expect(s.respawn.muster).toBe('b03-duty-station')
-    expect(p.hp).toBe(T.player.hpMax); expect(p.stims).toBe(T.stim.count); expect(p.plates.head).not.toBeNull()
+    expect(p.hp).toBe(T.player.hpMax); expect(p.stims).toBe(T.stim.count); expect(p.plates.head).toBeNull(); expect(p.plates.torso!.integrity).toBe(p.plates.torso!.max)
     expect(wardenOf(s).hp).toBe(enemyDef('warden').hp)
     expect(wardenOf(s).ai.mode).toBe('post')
     expect(s.stats.deaths).toBe(1)

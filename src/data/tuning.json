@@ -3,7 +3,8 @@
   "sim": {
     "hz": 60,
     "courseSec": 90,
-    "duelSec": 150
+    "duelSec": 150,
+    "sliceSec": 1500
   },
   "player": {
     "radius": 0.4,
@@ -161,12 +162,77 @@
     "turnRate": 7
   },
   "stim": {
-    "count": 3,
+    "count": 4,
     "heal": 45,
     "useSec": 1.1,
     "healAtSec": 0.6
   },
   "death": {
     "fadeSec": 2.5
+  },
+  "door": {
+    "reach": 1.6
+  },
+  "salvage": {
+    "reach": 1.3,
+    "fitSec": 3.0,
+    "fitIntegrity": 0.5,
+    "finesseFit": 0.03
+  },
+  "weld": {
+    "count": 1,
+    "useSec": 1.6,
+    "atSec": 1.1,
+    "restore": 0.6
+  },
+  "ai": {
+    "maxAttackers": 2
+  },
+  "shot": {
+    "radius": 0.25,
+    "height": 1.2,
+    "rangeSec": 1.6
+  },
+  "tally": {
+    "tagReach": 1.2
+  },
+  "level": {
+    "costBase": 120,
+    "costGrowth": 1.12,
+    "base": 10,
+    "cap": 99,
+    "vigorHp": 6,
+    "windStamina": 3,
+    "windRegen": 0.6,
+    "frameCapacity": 2,
+    "framePoise": 0.5,
+    "gritFlesh": 0.012,
+    "instinctCrit": 0.02,
+    "scale": 0.025,
+    "grades": {
+      "E": 0.2,
+      "D": 0.4,
+      "C": 0.6,
+      "B": 0.8,
+      "A": 1.0,
+      "S": 1.2
+    }
+  },
+  "upgrade": {
+    "weaponTally": 200,
+    "weaponMult": 1.15,
+    "plateMult": 1.25,
+    "reforgeTally": 80,
+    "maxTier": 1,
+    "wreckedMult": 0.5
+  },
+  "boss": {
+    "orderSec": 6,
+    "engageBelow": 1,
+    "rageAt": 0.4,
+    "rageThink": 0.6,
+    "enterDepth": 2.0,
+    "wallAttackers": 1,
+    "stepDownSec": 8
   }
 }

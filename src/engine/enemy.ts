@@ -3,10 +3,12 @@ import type { Enemy, LevelDef, Player } from './types.ts'
 import { ZONES } from './types.ts'
 import { rand } from './rng.ts'
 import { enemyDef, kitDef, moveDef } from './gear.ts'
-import { attackCost, kitPlates, poiseMax, startAttack, ticksOf } from './combat.ts'
+import { attackCost, kitPlates, poiseMax, startAttack, ticksOf, guardOf } from './combat.ts'
 import type { HitContext } from './combat.ts'
 import { collide, tickAttack, tickStun } from './engine.ts'
 import { fwdOf, rightOf, sightClear, turnToward, yawOf } from './geom.ts'
+
+const inside = (r: { x0: number; z0: number; x1: number; z1: number }, x: number, z: number): boolean => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1
 
 export function tickEnemy(ctx: HitContext, L: LevelDef, e: Enemy, p: Player): void {
   const { T, hz, s, events } = ctx
@@ -27,6 +29,8 @@ export function tickEnemy(ctx: HitContext, L: LevelDef, e: Enemy, p: Player): vo
     return
   }
   const ai = def.ai
+  // an enemy at its post with the player nowhere near has nothing to work out
+  if (e.ai.mode === 'post' && !e.stun && e.act === 'free' && e.stanceWait === 0 && e.poiseWait === 0 && e.stamina >= e.staminaMax && Math.abs(p.pos.x - e.pos.x) + Math.abs(p.pos.z - e.pos.z) > ai.aggroRange * 2) return
   const others = s.targets.filter((t) => t !== e && !t.dead)
   const bodies = p.dead ? others : [p, ...others]
 
@@ -58,9 +62,13 @@ export function tickEnemy(ctx: HitContext, L: LevelDef, e: Enemy, p: Player): vo
 
   // ---- [AI-1, AI-2] notice, give up, go home
   const fromPost = Math.hypot(p.pos.x - e.post.x, p.pos.z - e.post.z)
-  if (e.ai.mode !== 'fight' && !p.dead && dist <= ai.aggroRange && fromPost <= ai.leashRange && sightClear(L.solids, e.pos, p.pos, T.lock.eyeHeight)) {
+  // [BOSS-4] what waits in the arena does not come out for a player who has not come in
+  const kept = L.arena !== undefined && inside(L.arena, e.post.x, e.post.z) && s.boss !== 'fight'
+  if (e.ai.mode !== 'fight' && !p.dead && !kept && dist <= ai.aggroRange && fromPost <= ai.leashRange && sightClear(L.solids, e.pos, p.pos, T.lock.eyeHeight)) {
     e.ai.mode = 'fight'; e.ai.think = ticksOf(ai.thinkSec, hz)
     events.push({ type: 'aggro', who: e.id })
+    // [AI-8] one of a pack wakes the rest
+    if (e.pack) for (const o of s.targets) if (o !== e && !o.dead && o.pack === e.pack && o.ai.mode !== 'fight') { o.ai.mode = 'fight'; o.ai.think = ticksOf(ai.thinkSec, hz); events.push({ type: 'aggro', who: o.id }) }
   } else if (e.ai.mode === 'fight' && (p.dead || fromPost > ai.leashRange)) { e.ai.mode = 'return'; e.guarding = false }
 
   const walk = (wx: number, wz: number, speed: number) => {
@@ -71,9 +79,10 @@ export function tickEnemy(ctx: HitContext, L: LevelDef, e: Enemy, p: Player): vo
     collide(L, e.pos, e.radius, bodies)
   }
 
-  if (e.ai.mode === 'post') { e.guarding = false; return }
+  if (e.ai.mode === 'post') { e.guarding = false; e.ai.aim = 0; return }
   if (e.ai.mode === 'return') {
     const hx = e.post.x - e.pos.x, hz2 = e.post.z - e.pos.z
+    e.ai.aim = 0
     if (Math.hypot(hx, hz2) < 0.15) { e.ai.mode = 'post'; e.yaw = e.post.yaw; return }
     e.yaw = turnToward(e.yaw, yawOf(hx, hz2), def.turnRate * dt)
     walk(hx, hz2, def.speed)
@@ -88,13 +97,57 @@ export function tickEnemy(ctx: HitContext, L: LevelDef, e: Enemy, p: Player): vo
   // [AI-7] a player who stops to use a stim invites a lunge
   const punish = p.act === 'item' && p.actTick === 1 && gap >= ai.lungeMin && gap <= ai.lungeMax && rand(s.rng) < ai.punishHeal
   const can = (move: string) => e.stamina >= attackCost(T, e, moveDef(move)) * 0.5
+  if (e.ai.wait > 0) e.ai.wait--
+
+  // [SHOT-1] a marksman stands off, aims and looses; inside its minimum range it fights with what it carries
+  if (ai.shot) {
+    const sh = ai.shot
+    if (gap >= sh.minRange) {
+      e.guarding = false
+      const sees = sightClear(L.solids, e.pos, p.pos, T.shot.height)
+      if (!sees || gap > sh.maxRange) { e.ai.aim = 0; walk(dx, dz, def.speed); return }
+      if (e.ai.wait > 0) { e.ai.aim = 0; return }
+      if (++e.ai.aim >= ticksOf(sh.aimSec, hz)) {
+        const fw = fwdOf(yawOf(dx, dz))
+        s.shots.push({ id: `shot-${s.tick}-${e.id}`, from: e.id, weapon: sh.weapon, move: sh.move, x: e.pos.x + fw.x * e.radius, z: e.pos.z + fw.z * e.radius, dx: fw.x, dz: fw.z, speed: sh.speed, ticks: ticksOf(T.shot.rangeSec, hz) })
+        e.ai.aim = 0; e.ai.wait = ticksOf(sh.cooldownSec, hz)
+        events.push({ type: 'shot', who: e.id })
+      }
+      return
+    }
+    e.ai.aim = 0
+  }
+
+  // [BOSS-2] a commander holds its post behind its wall, and sends the wall forward
+  if (ai.commander) {
+    const wall = s.targets.filter((o) => o !== e && !o.dead && o.pack === e.pack)
+    if (wall.length >= T.boss.engageBelow && gap > moveDef(ai.combo[0]).reach + 0.6) {
+      const hx = e.post.x - e.pos.x, hz2 = e.post.z - e.pos.z
+      if (Math.hypot(hx, hz2) > 0.4) walk(hx, hz2, def.speed)
+      e.guarding = guardOf(e) !== null && e.stamina >= ai.guardMinStamina
+      if (e.ai.wait <= 0) { e.ai.wait = ticksOf(T.boss.orderSec, hz); for (const o of wall) o.ai.think = 0; events.push({ type: 'bossOrder', who: e.id }) }
+      return
+    }
+    // [BOSS-7] the wall is down: it takes its time stepping down from its post, unless the player comes to it
+    if (wall.length < T.boss.engageBelow && e.ai.aim < ticksOf(T.boss.stepDownSec, hz) && gap > moveDef(ai.combo[0]).reach + 0.6) {
+      e.ai.aim++
+      e.guarding = guardOf(e) !== null && e.stamina >= ai.guardMinStamina
+      return
+    }
+  }
+  const enraged = def.boss === true && e.hp <= e.hpMax * T.boss.rageAt // [BOSS-3]
+  // [AI-9] only so many press an attack at once; the rest wait their turn
+  const busy = def.boss ? 0 : s.targets.filter((o) => o !== e && !o.dead && o.act === 'attack').length
+  const inWall = L.arena !== undefined && e.pack !== undefined && s.targets.some((o) => o.id === L.arena!.boss && o.pack === e.pack)
+  const turn = busy < (inWall ? T.boss.wallAttackers : T.ai.maxAttackers) // [BOSS-2] the wall strikes in turn
 
   if (punish && can(ai.lunge)) { e.ai.chain = 0; startAttack(T, hz, e, ai.lunge, 'heavy', null, 0, null, events); return }
   if (e.ai.think > 0) e.ai.think--
   if (e.ai.think <= 0) {
-    e.ai.think = ticksOf(ai.thinkSec, hz)
+    e.ai.think = ticksOf(ai.thinkSec * (enraged ? T.boss.rageThink : 1), hz)
     const first = ai.combo[0]
-    if (gap <= moveDef(first).reach - 0.2) { // [AI-4] in reach: a chain or the overhead
+    if (!turn) { /* waits */ }
+    else if (gap <= moveDef(first).reach - 0.2) { // [AI-4] in reach: a chain or the overhead
       const roll = rand(s.rng) * (ai.wCombo + ai.wHeavy)
       if (roll < ai.wCombo && can(first)) {
         e.ai.chain = rand(s.rng) < ai.chainChance ? ai.combo.length - 1 : 0
@@ -107,7 +160,7 @@ export function tickEnemy(ctx: HitContext, L: LevelDef, e: Enemy, p: Player): vo
       startAttack(T, hz, e, ai.lunge, 'heavy', null, 0, null, events)
       return
     }
-    e.guarding = e.shield !== null && e.stamina >= ai.guardMinStamina && rand(s.rng) < ai.guardChance
+    e.guarding = guardOf(e) !== null && e.stamina >= ai.guardMinStamina && rand(s.rng) < ai.guardChance
     if (rand(s.rng) < 0.3) e.ai.strafe = -e.ai.strafe
   }
   // it never circles outside its own reach: a player backed into a corner would otherwise be left alone for good

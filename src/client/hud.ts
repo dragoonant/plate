@@ -5,8 +5,8 @@ import type { ZoneId } from '../engine/types.ts'
 
 const HINTS: Record<'pad' | 'keys' | 'touch', [string, string][]> = {
   touch: [], // the controls are on the screen and labelled
-  pad: [['L stick', 'Move'], ['RB / RT', 'Light, heavy'], ['LB / LT', 'Guard, parry'], ['B', 'Roll · hold: sprint'], ['R3', 'Lock on, let go'], ['R stick', 'Zone, when locked'], ['X', 'Stim'], ['D-pad right', 'Swap weapon'], ['A', 'Rest at a station']],
-  keys: [['W A S D', 'Move'], ['LMB / F', 'Light, heavy'], ['RMB / C', 'Guard, parry'], ['Space', 'Roll · hold: sprint'], ['Q', 'Lock on, let go'], ['Arrows', 'Zone, when locked'], ['R', 'Stim'], ['X', 'Swap weapon'], ['E', 'Rest at a station']],
+  pad: [['L stick', 'Move'], ['RB / RT', 'Light, heavy'], ['LB / LT', 'Guard, parry'], ['B', 'Roll · hold: sprint'], ['R3', 'Lock on, let go'], ['R stick', 'Zone, when locked'], ['X', 'Use canister'], ['D-pad', 'Right: weapon · left: canister'], ['Y', 'Next target'], ['A', 'Rest, open, take, fit']],
+  keys: [['W A S D', 'Move'], ['LMB / F', 'Light, heavy'], ['RMB / C', 'Guard, parry'], ['Space', 'Roll · hold: sprint'], ['Q', 'Lock on, let go'], ['Arrows', 'Zone, when locked'], ['R', 'Use canister'], ['X / T', 'Weapon, canister'], ['Z', 'Next target'], ['E', 'Rest, open, take, fit']],
 }
 
 export interface HudView {
@@ -29,6 +29,8 @@ export function createHud(root: HTMLElement): HudView {
   const weapon = q('[data-weapon]'), stims = q('[data-stims]'), touchStims = q('[data-touch-stims]'), fallen = q('#fallen')
   const pips = Object.fromEntries([...root.querySelectorAll<HTMLElement>('[data-p]')].map((el) => [el.dataset.p!, el])) as Record<ZoneId, HTMLElement>
   const paint = (el: HTMLElement, state: string) => { el.classList.toggle('cracked', state === 'cracked'); el.classList.toggle('bare', state === 'exposed') }
+  const tally = q('[data-tally]'), carry = q('[data-carry]'), touchItem = q('[data-touch-item]'), touchOther = q('[data-touch-other]')
+  const boss = q('#boss'), bossName = q('[data-boss-name]'), bossWall = q('[data-boss-wall]'), bossFill = q('[data-boss-fill]')
   const pKey = q('[data-key]'), pText = q('[data-text]'), hints = q('[data-hints]')
   const last = new Map<HTMLElement, string>()
   const text = (el: HTMLElement, v: string) => { if (last.get(el) !== v) { last.set(el, v); el.textContent = v } }
@@ -46,12 +48,19 @@ export function createHud(root: HTMLElement): HudView {
       stFill.classList.toggle('spent', h.spent)
       text(load, h.loadLabel)
       text(weapon, h.weapon)
-      text(stims, `Stims ${h.stims} / ${h.stimsMax}`)
-      text(touchStims, `${h.stims} left`)
+      text(stims, `${h.item.label} ${h.item.left} / ${h.item.max}`)
+      text(touchStims, `${h.item.left} left`)
+      text(touchItem, h.item.kind === 'stim' ? 'STIM' : 'WELD')
+      text(touchOther, h.item.kind === 'stim' ? 'WELD' : 'STIM')
+      text(tally, `Tally ${h.tally}${h.tag ? ' · tag ' + h.tag : ''}`)
+      text(carry, `Lv ${h.level}${h.salvage ? ' · ' + h.salvage + ' salvaged' : ''}`)
+      boss.hidden = !h.boss
+      document.body.classList.toggle('bossfight', !!h.boss)
+      if (h.boss) { text(bossName, h.boss.name); text(bossWall, h.boss.wall ? `Wall ${h.boss.wall}` : ''); bossFill.style.transform = `scaleX(${h.boss.hpMax > 0 ? h.boss.hp / h.boss.hpMax : 0})` }
       for (const pl of h.plates) paint(pips[pl.id], pl.state)
       fallen.hidden = !h.dead
       if (h.dead) fallen.style.opacity = String(Math.min(1, h.fade * 3))
-      text(act, h.dead ? 'Down' : h.stun ? h.stun : h.guarding ? 'Guarding' : h.act === 'attack' ? 'Striking' : h.act === 'parry' ? 'Parry' : h.act === 'item' ? 'Stim' : h.resting ? 'Resting' : h.act === 'roll' ? 'Roll' : h.act === 'backstep' ? 'Backstep' : h.spent ? 'Winded' : h.sprinting ? 'Sprint' : h.lock ? 'Locked on' : 'Ready')
+      text(act, h.dead ? 'Down' : h.stun ? h.stun : h.guarding ? 'Guarding' : h.act === 'attack' ? 'Striking' : h.act === 'parry' ? 'Parry' : h.fitting ? `Fitting ${Math.round(h.fitting.progress * 100)}%` : h.act === 'item' ? h.item.label : h.resting ? 'Resting' : h.act === 'roll' ? 'Roll' : h.act === 'backstep' ? 'Backstep' : h.spent ? 'Winded' : h.sprinting ? 'Sprint' : h.lock ? 'Locked on' : 'Ready')
 
       target.hidden = !h.lock
       if (h.lock) {
@@ -75,10 +84,10 @@ export function createHud(root: HTMLElement): HudView {
         tState.classList.toggle('open', h.lock.open)
       }
 
-      prompt.hidden = !h.prompt
-      if (h.prompt) {
+      prompt.hidden = !h.context
+      if (h.context) {
         text(pKey, device === 'pad' ? 'A' : device === 'touch' ? 'TAP' : 'E')
-        text(pText, `${h.prompt.lit ? 'Rest again' : 'Rest'} · ${h.prompt.name}`)
+        text(pText, h.context.label)
       }
 
       if (hintsFor !== device) {
